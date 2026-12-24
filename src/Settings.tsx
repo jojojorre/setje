@@ -41,7 +41,7 @@ export function Settings({ data }: { data: Data }) {
       {kept === false && <p className="muted">Je browser belooft nog geen blijvende opslag. Zet de app op je beginscherm en maak af en toe een back-up.</p>}
     </section>
     <section className="card"><h2>Rusttijd na een set</h2><div className="segment" role="group" aria-label="Rusttijd">{[60, 90, 120, 180].map(r => <button key={r} aria-pressed={prefs.rest === r} onClick={() => save({ rest: r })}>{fmt(r / 60)} min</button>)}</div>
-      <p className="muted">Het signaal klinkt alleen als de app open staat. De app houdt je scherm aan tijdens de rust.</p></section>
+      <p className="muted">Het signaal klinkt alleen als de app open staat en je iPhone niet op stil staat. De app houdt je scherm aan tijdens de rust.</p></section>
     <section><h2>Weekdoel per spiergroep</h2><p className="muted">Zet een spier uit als je ze niet wilt trainen, bijvoorbeeld bij een blessure.</p>
       <ul className="list goals">{Object.entries(MUSCLES).map(([id, name]) => { const m = prefs.muscles[id], set = (x: Partial<typeof m>) => save({ muscles: { ...prefs.muscles, [id]: { ...m, ...x } } })
         return <li key={id}><label className="toggle switch"><input type="checkbox" checked={m.on} onChange={e => set({ on: e.target.checked })} />{name}</label>

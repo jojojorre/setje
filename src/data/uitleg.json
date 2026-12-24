@@ -87,7 +87,6 @@
  {
   "ids": [
    "dip",
-   "seated-dip-machine",
    "assisted-dip"
   ],
   "text": "Begin met gestrekte armen en lage schouders. Zak tot je bovenarmen ongeveer evenwijdig met de grond zijn en duw jezelf weer omhoog. Stop hoger als je schouders pijn doen."
@@ -100,8 +99,7 @@
  },
  {
   "ids": [
-   "shoulder-press",
-   "jammer-press"
+   "shoulder-press"
   ],
   "text": "Sta stevig met aangespannen buik en billen. Duw het gewicht vanaf je schouders omhoog tot je armen gestrekt zijn. Leun niet achterover om het gewicht omhoog te krijgen."
  },
@@ -153,8 +151,7 @@
  {
   "ids": [
    "barbell-upright-row",
-   "cable-upright-row",
-   "squat-high-pull"
+   "cable-upright-row"
   ],
   "text": "Pak het gewicht op schouderbreedte. Trek het dicht langs je lichaam omhoog met je ellebogen voorop, tot hoogstens borsthoogte. Stop lager als je schouders knellen."
  },
@@ -233,8 +230,7 @@
  {
   "ids": [
    "deadlift",
-   "sumo-deadlift",
-   "rack-pull"
+   "sumo-deadlift"
   ],
   "text": "Zet de stang boven het midden van je voeten en houd je rug recht. Span je buik aan en duw de vloer weg terwijl de stang dicht langs je benen blijft. Sta recht zonder achterover te leunen en zet de stang gecontroleerd neer."
  },
@@ -301,8 +297,7 @@
  },
  {
   "ids": [
-   "bulgarian-split-squat",
-   "smith-split-squat"
+   "bulgarian-split-squat"
   ],
   "text": "Zet je achterste voet op een bank en je voorste voet ver genoeg naar voren. Zak recht naar beneden tot je voorste bovenbeen ongeveer horizontaal is. Duw omhoog door je voorste voet."
  },
@@ -638,5 +633,35 @@
    "handstand-hold"
   ],
   "text": "Zet je handen op schouderbreedte en gebruik een muur als steun. Duw je schouders omhoog en span je buik en billen aan. Kom rustig naar beneden voordat je moe wordt."
+ },
+ {
+  "ids": [
+   "seated-dip-machine"
+  ],
+  "text": "Zet de zitting zo dat de handvatten naast je borst zitten en maak je vast als dat kan. Duw de handvatten naar beneden tot je armen bijna gestrekt zijn. Laat ze langzaam terugkomen en houd je schouders laag."
+ },
+ {
+  "ids": [
+   "jammer-press"
+  ],
+  "text": "Sta stevig met één voet iets naar voren en de handvatten op schouderhoogte. Buig licht door je knieën en duw de armen schuin naar voren en omhoog vanuit je benen. Laat het gewicht gecontroleerd terugkomen en houd je rug recht."
+ },
+ {
+  "ids": [
+   "squat-high-pull"
+  ],
+  "text": "Sta stevig op de plaat en zak in een squat met een rechte rug. Kom krachtig omhoog en trek de handvatten meteen mee tot hoogstens borsthoogte, met je ellebogen voorop. Laat het gewicht rustig zakken en begin licht om de beweging te leren."
+ },
+ {
+  "ids": [
+   "smith-split-squat"
+  ],
+  "text": "Leg de stang op je bovenrug en zet één voet naar voren en één naar achter, zoals bij een lunge. Zak recht naar beneden tot je achterste knie bijna de grond raakt. Duw omhoog door je voorste voet en stel de veiligheidsstops in."
+ },
+ {
+  "ids": [
+   "rack-pull"
+  ],
+  "text": "Leg de stang in het rek rond kniehoogte. Houd je rug recht, span je buik aan en kom rechtop door je heupen naar voren te duwen. Laat de stang gecontroleerd terug zakken op de steunen, zonder te laten stuiteren."
  }
 ]

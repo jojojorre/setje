@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { startRest } from './App'
+import { useEffect, useRef, useState } from 'react'
+import { primeAudio, startRest } from './App'
 import models from './data/models.json'
 import { Uitleg } from './History'
 import { Search } from './Picker'
@@ -69,6 +69,9 @@ function Form({ ex, rules, machine, advice, today, past, rest, light, partner }:
   const [error, setError] = useState<string | null>(null), [busy, setBusy] = useState(false)
   const [from, setFrom] = useState<number | null>(null), [, tick] = useState(0)
   useEffect(() => { if (from === null) return; const t = setInterval(() => tick(x => x + 1), 250); return () => clearInterval(t) }, [from])
+  // Na een set staat de timer in beeld: schuif net genoeg zodat "Set klaar" erboven blijft.
+  const box = useRef<HTMLElement>(null)
+  useEffect(() => { if (today.length || partner) box.current?.scrollIntoView({ block: 'nearest' }) }, [])
   const elapsed = from === null ? 0 : Math.floor((Date.now() - from) / 1000)
   const usual = Math.max(0, ...past.slice(-2).map(s => s.sets.filter(x => !x.warmup).length)), before = light ? Math.ceil(usual / 2) : usual
   // Bij een eerste keer rekent de opwarming met het gewicht dat je al invulde.
@@ -84,6 +87,7 @@ function Form({ ex, rules, machine, advice, today, past, rest, light, partner }:
     const weightNum = ex.unit ? w : 0, r = parse(reps), err = checkSet(ex, weightNum, r, rir, warmup)
     if (err) return setError(err)
     setBusy(true)
+    primeAudio()
     const set = { exerciseId: ex.id, machineId: machine.id, weight: weightNum, reps: r, rir: ex.load === 'duration' ? null : rir, warmup, pain }
     try { await logSet(set) } catch { setBusy(false); return setError('Bewaren lukte niet. Controleer of je telefoon nog opslagruimte heeft.') }
     void navigator.storage?.persist?.()
@@ -92,7 +96,7 @@ function Form({ ex, rules, machine, advice, today, past, rest, light, partner }:
     toast(now !== null && past.length > 0 && best !== null && now > best ? `Nieuw record op ${ex.name}!` : 'Set bewaard')
     if (!warmup && partner) jump(`log/${partner.id}`)
   }
-  return <section className="form card">
+  return <section className="form card" ref={box}>
     <div className="head"><h2>{warmup ? 'Opwarmset' : `Set ${n + 1}`}{!warmup && before ? <small> van {Math.max(before, n + 1)}</small> : null}</h2><Toggle on={warmup} set={toggleWarmup}>Opwarmset</Toggle><Toggle on={pain} set={setPain}>Pijn</Toggle></div>
     {warmup && list.length > 0 && <p className="muted">Opbouw: {list.map(s => `${fmt(s.weight)} kg × ${s.reps}`).join(', ')}</p>}
     <div className="pair">

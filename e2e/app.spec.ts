@@ -45,7 +45,7 @@ test('sets loggen, herladen, aanpassen, verwijderen en afronden', async ({ page 
   await expect(page.getByRole('heading', { name: 'Set 2' })).toBeVisible()
   await expect(page.getByRole('timer')).toContainText(/[12]:\d\d/)
   // Alles voor een set past boven de balk, ook met de timer erbij.
-  await page.evaluate(() => scrollTo(0, 0))
+  await page.waitForTimeout(400)
   const [knop, balk] = [await page.getByRole('button', { name: 'Set klaar' }).boundingBox(), await page.locator('.rest').boundingBox()]
   expect(knop!.y + knop!.height).toBeLessThan(balk!.y)
   await page.screenshot({ path: 'test-results/set2.png' })
@@ -160,6 +160,7 @@ test('merktoestel, plank, eigen oefening, pijn en cardio', async ({ page }) => {
   await page.getByRole('button', { name: 'Set klaar' }).click()
   await expect(page.getByRole('button', { name: /40 s/ }).first()).toBeVisible()
   await page.goto('/#/kies/kuiten')
+  await expect(page.getByRole('link', { name: /Toestel herkennen/ })).toHaveAttribute('target', '_blank')
   await expect(page.getByRole('link', { name: /Seated calf raise/ })).toBeVisible()
   await page.getByRole('button', { name: 'Eigen oefening maken' }).click()
   await page.getByLabel('Naam').fill('Mijn oefening')

@@ -54,9 +54,9 @@ export function App() {
 }
 
 let audio: AudioContext | undefined
-/** iOS laat geluid alleen toe na een tik, daarom wordt het hier al klaargezet. */
+/** iOS laat geluid alleen toe tijdens een tik en pauzeert het in de achtergrond: roep dit dus meteen in de klik aan. */
+export function primeAudio() { try { audio ??= new AudioContext(); audio.resume().catch(() => {}) } catch { /* zonder geluid verder */ } }
 export function startRest(seconds: number) {
-  try { audio ??= new AudioContext(); void audio.resume() } catch { /* zonder geluid verder */ }
   localStorage.setItem('rest', String(Date.now() + seconds * 1000))
   dispatchEvent(new Event('rest'))
 }

@@ -64,6 +64,8 @@ article footer { display: flex; justify-content: space-between; margin: -.2rem 0
 
 .field { display: flex; flex-direction: column; gap: .35rem; color: var(--soft); font-size: .92rem; flex: 1; min-width: 0; }
 select, textarea, input:not([type=checkbox]) { font: inherit; min-height: 3.1rem; width: 100%; padding: .5rem 1rem; border: 1px solid transparent; border-radius: 1rem; background: var(--raise); font-size: 1.02rem; color: var(--ink); }
+/* iOS geeft dit veld anders een eigen breedte, buiten het venster. */
+input[type=datetime-local]:not([type=checkbox]) { appearance: none; min-width: 0; text-align: left; }
 .searchbox { position: relative; } .searchbox .icon { position: absolute; left: .9rem; top: .8rem; color: var(--soft); pointer-events: none; } .searchbox input { background: var(--card); padding-left: 2.9rem; border-radius: 1.6rem; }
 .goals li { display: flex; align-items: center; justify-content: space-between; padding: .25rem 1rem; } .goals select { width: auto; min-height: 2.75rem; }
 .row { display: flex; gap: .7rem; align-items: end; flex-wrap: wrap; } .sub { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin: -.8rem 0 -.6rem; } .sub button { text-align: right; } .screen > .field select { background: var(--card); }
@@ -74,7 +76,7 @@ select, textarea, input:not([type=checkbox]) { font: inherit; min-height: 3.1rem
 
 .advice { background: var(--tint); border-radius: 1.5rem; padding: .8rem 1rem; display: flex; flex-direction: column; gap: .1rem; font-size: .97rem; } .advice b { color: var(--blue); font-size: .85rem; }
 .advice strong { font-size: 1.75rem; line-height: 1.15; letter-spacing: -.03em; font-variant-numeric: tabular-nums; } .advice.pain, .advice.pain b { color: var(--red); }
-.form { gap: .7rem; } .head { display: flex; align-items: center; gap: .4rem; } .head h2 { margin-right: auto; }
+.form { gap: .7rem; scroll-margin-bottom: calc(5.5rem + env(safe-area-inset-bottom)); } .head { display: flex; align-items: center; gap: .4rem; } .head h2 { margin-right: auto; }
 .label { display: block; color: var(--soft); font-size: .88rem; margin-bottom: .3rem; }
 .numfield > div { display: grid; grid-template-columns: 4rem 1fr 4rem; background: var(--raise); border-radius: 1.2rem; }
 .numfield button { font-size: 1.7rem; line-height: 1; padding: 0; min-height: 3.7rem; border-radius: 1.2rem; font-weight: 500; color: var(--blue); } .numfield button:active { background: var(--press); }

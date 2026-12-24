@@ -17,6 +17,9 @@ export function Search({ data, label, skip, first = [], onPick }: { data: Data; 
     {words.length > 0 && !hits.length && <p className="muted">Niets gevonden. Probeer een ander woord.</p>}</>
 }
 
+// Privépagina op claude.ai: zonder toegang kan niemand anders ze openen.
+const PHOTO = 'https://claude.ai/artifact/PQ8MchYKd9SQNS7193UMPn'
+
 export function Picker({ data, muscle }: { data: Data; muscle: string }) {
   const [q, setQ] = useState(''), [m, setM] = useState(muscle in MUSCLES ? muscle : ''), [own, setOwn] = useState(false)
   const words = clean(q).split(' ').filter(Boolean)
@@ -47,6 +50,7 @@ export function Picker({ data, muscle }: { data: Data; muscle: string }) {
       <button onClick={() => pickBrand(x.brand, x.name, x.ex)}><Tile ex={x.ex} /><div className="two"><strong>{x.name}</strong><span>{x.brand} · {x.ex.name}</span></div><Icon name="next" /></button></li>)}</ul></>}
     {!short.length && !brands.length && <p>Niets gevonden. Probeer een ander woord of maak zelf een oefening.</p>}
     {!words.length && !m && <p className="muted">Dit is een korte lijst. Zoek of kies een spiergroep voor alle {data.exercises.length} oefeningen.</p>}
+    <a className="tip card" href={PHOTO} target="_blank" rel="noopener noreferrer"><div className="two"><strong>Toestel herkennen met een foto</strong><span>Opent Claude. Werkt alleen met het account van de maker. Zoek daarna de naam hier op.</span></div><Icon name="next" /></a>
     <button onClick={() => setOwn(true)}>Eigen oefening maken</button>
     {own && <OwnExercise name={q} onClose={() => setOwn(false)} />}
   </>
