@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import type { Data } from './db'
 import { ago, fmt, muscleStats, setText, why, type Muscle } from './stats'
-import { Head, Icon } from './ui'
+import { db } from './db'
+import { Chart } from './History'
+import { Head, Icon, NumField, parse, Sheet, show, toast } from './ui'
 
 // Linkerhelft van elke figuur; de rechterhelft is gespiegeld rond x = 100. [vorm, x en y van het getal]
 const ARM = 'M48 130C52 134 54 136 54 141C52 154 46 168 41 178L36 177C37 164 40 144 48 130Z'
@@ -60,7 +62,30 @@ export function Body({ data, first }: { data: Data; first?: string }) {
       return <li key={m.id} ref={m.id === first ? el => { el?.scrollIntoView({ block: 'center' }) } : undefined}><button aria-expanded={pick === m.id} onClick={() => setPick(pick === m.id ? null : m.id)}><i style={{ background: colour(v, mode) }} /><strong>{m.name}</strong>
         <span>{!m.on ? 'staat uit' : mode === 'kracht' ? v === null ? 'nog te weinig gegevens' : fmt(Math.round(v)) : `${fmt(m.load)} van ${m.target} sets`}</span><Icon name="next" /></button>
         {chosen?.id === m.id && <Detail m={m} data={data} mode={mode} />}</li> })}</ul>
+    <BodyWeight data={data} />
   </>
+}
+
+function BodyWeight({ data }: { data: Data }) {
+  const list = data.weights, last = list[list.length - 1], [open, setOpen] = useState(false)
+  return <section><div className="title"><h2>Lichaamsgewicht</h2><button className="quiet" onClick={() => setOpen(true)}>Gewicht invullen</button></div>
+    {!last ? <p className="muted">Weeg je af en toe. Bij optrekken en dips telt de app je gewicht dan mee in je kracht.</p>
+      : list.length < 2 ? <p className="card">{fmt(last.kg)} kg, {new Date(last.at).toLocaleDateString('nl-BE')}. Na een tweede meting zie je een grafiek.</p>
+      : <Chart points={list.map(w => ({ at: w.at, v: w.kg }))} what="metingen" digits={1} />}
+    {last && <button className="danger" onClick={async () => { await db.weights.delete(last.id); toast('Meting gewist', () => db.weights.put(last)) }}>Laatste meting wissen</button>}
+    {open && <WeightSheet kg={last?.kg ?? null} onClose={() => setOpen(false)} />}</section>
+}
+function WeightSheet({ kg, onClose }: { kg: number | null; onClose: () => void }) {
+  const [value, setValue] = useState(show(kg)), [error, setError] = useState('')
+  const save = async () => {
+    const n = parse(value)
+    if (!(n >= 25 && n <= 400)) return setError('Vul een gewicht in tussen 25 en 400 kg.')
+    await db.weights.put({ id: new Date().toLocaleDateString('sv'), at: Date.now(), kg: n })
+    toast('Gewicht bewaard')
+    onClose()
+  }
+  return <Sheet title="Lichaamsgewicht" onClose={onClose}><NumField label="Gewicht vandaag (kg)" value={value} onChange={setValue} step={0.1} />
+    {error && <p className="error" role="alert">{error}</p>}<button className="primary" onClick={save}>Opslaan</button></Sheet>
 }
 
 function Detail({ m, data, mode }: { m: Muscle; data: Data; mode: Mode }) {

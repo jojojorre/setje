@@ -4,7 +4,7 @@ import { db, MUSCLES, type Data, type Exercise } from './db'
 import { setText } from './stats'
 import { go, Head, Icon, NumField, parse, Sheet, Tile } from './ui'
 
-const clean = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
+export const clean = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
 const LOADS = { external: 'Gewicht en reps', bodyweight: 'Lichaamsgewicht', assisted: 'Met ondersteuning', duration: 'Op tijd' }
 const UNITS = { external: 'kg', bodyweight: 'kg extra', assisted: 'kg hulp', duration: '' }
 

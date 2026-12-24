@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { activeWorkout, db, defaultPrefs, finishWorkout, type Data, type Prefs } from './db'
-import { Feed } from './History'
+import { Feed, NoteSheet } from './History'
+import { Start } from './Routines'
 import { DAY } from './scores'
 import { muscleStats, needsWork, why, type Muscle } from './stats'
 import { go, Head, Icon, NumField, parse, Sheet, Tile, toast, type IconName } from './ui'
@@ -29,7 +30,7 @@ function Ring({ m }: { m: Muscle }) {
 }
 
 export function Today({ data }: { data: Data }) {
-  const [cardio, setCardio] = useState(false)
+  const [cardio, setCardio] = useState(false), [note, setNote] = useState(false)
   const active = activeWorkout(data.workouts, data.sets)
   const now = active ? data.sets.filter(s => s.workoutId === active.id) : []
   const list = active ? [...new Set([...active.plan, ...now.map(s => s.exerciseId)])].filter(id => data.byId.has(id)) : []
@@ -45,8 +46,11 @@ export function Today({ data }: { data: Data }) {
         <button className="quiet" aria-label="Training afronden" onClick={async () => { await finishWorkout(active); toast(now.length ? 'Training bewaard' : 'Lege training gewist') }}>Afronden</button></header>
       <ul className="rows">{list.map(id => { const n = now.filter(s => s.exerciseId === id && !s.warmup).length, ex = data.byId.get(id)!
         return <li key={id}><a href={`#/log/${id}`}><Tile ex={ex} /><div className="two"><strong>{ex.name}</strong><span>{n ? `${n} ${n === 1 ? 'set' : 'sets'}` : 'nog te doen'}</span></div><Icon name="next" /></a></li> })}</ul>
-      <button className="primary" onClick={() => go('kies')}>Oefening toevoegen</button></section>
-      : <button className="primary big" onClick={() => go('kies')}>Training starten</button>}
+      {active.note && <p className="memo">{active.note}</p>}
+      <button className="primary" onClick={() => go('kies')}>Oefening toevoegen</button>
+      <button className="quiet" onClick={() => setNote(true)}>{active.note ? 'Notitie aanpassen' : 'Notitie bij deze training'}</button></section>
+      : <Start data={data} />}
+    {note && active && <NoteSheet w={active} onClose={() => setNote(false)} />}
     {data.sets.length > 0 && tip && <a className="tip card" href={`#/kies/${tip.id}`}><div className="two"><strong>{tip.name} kan aandacht gebruiken</strong><span>{why(tip)}</span></div><Icon name="next" /></a>}
     {overdue && <a className="tip card" href="#/instellingen"><div className="two"><strong>Maak een back-up</strong><span>De vorige is meer dan twee weken oud.</span></div><Icon name="next" /></a>}
     <div className="title"><h2>Je trainingen</h2><button className="quiet" onClick={() => setCardio(true)}>Cardio toevoegen</button></div>

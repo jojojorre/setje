@@ -3,7 +3,13 @@ import builtin from './data/exercises.json'
 import type { Rules, Session, SetData } from './scores'
 
 export interface Exercise extends Rules { id: string; name: string; tool: string; unit: string; muscles: Record<string, number>; start: boolean }
-export interface Workout { id: string; startedAt: number; endedAt: number | null; plan: string[] }
+export interface Workout { id: string; startedAt: number; endedAt: number | null; plan: string[]; routineId?: string; note?: string }
+/** Een vast trainingsschema; at bepaalt de volgorde. */
+export interface Routine { id: string; name: string; plan: string[]; at: number }
+/** Eigen instellingen bij een oefening; rest null betekent de algemene rusttijd. */
+export interface Option { id: string; rest: number | null; note: string }
+/** Eén meting per dag, met de datum als id. */
+export interface Weight { id: string; at: number; kg: number }
 export interface WSet extends SetData { id: string; workoutId: string; exerciseId: string; machineId: string; at: number }
 /** Het standaardtoestel heeft als id de oefening-id en een lege naam. */
 export interface Machine { id: string; exerciseId: string; name: string; step: number; note: string }
@@ -17,8 +23,12 @@ export const db = new Dexie('setje') as Dexie & {
   exercises: EntityTable<Exercise, 'id'>
   cardio: EntityTable<Cardio, 'id'>
   prefs: EntityTable<Prefs, 'id'>
+  routines: EntityTable<Routine, 'id'>
+  options: EntityTable<Option, 'id'>
+  weights: EntityTable<Weight, 'id'>
 }
 db.version(1).stores({ workouts: 'id', sets: 'id, workoutId', machines: 'id', exercises: 'id', cardio: 'id', prefs: 'id' })
+db.version(2).stores({ routines: 'id', options: 'id', weights: 'id' })
 
 export const MUSCLES: Record<string, string> = {
   borst: 'Borst', lats: 'Lats', bovenrug: 'Bovenrug', 'schouder-voor': 'Schouder voor', 'schouder-zij': 'Schouder zij', 'schouder-achter': 'Schouder achter',
@@ -32,13 +42,16 @@ export const defaultPrefs = (target = 6): Prefs => ({
 })
 
 export async function loadAll() {
-  const [workouts, sets, machines, own, cardio, prefs] = await Promise.all([
+  const [workouts, sets, machines, own, cardio, prefs, routines, options, weights] = await Promise.all([
     db.workouts.toArray(), db.sets.toArray(), db.machines.toArray(), db.exercises.toArray(), db.cardio.toArray(), db.prefs.get('prefs'),
+    db.routines.toArray(), db.options.toArray(), db.weights.toArray(),
   ])
   sets.sort((a, b) => a.at - b.at)
   workouts.sort((a, b) => b.startedAt - a.startedAt)
+  routines.sort((a, b) => a.at - b.at)
+  weights.sort((a, b) => a.at - b.at)
   const exercises = [...own, ...(builtin as unknown as Exercise[])]
-  return { workouts, sets, machines, own, cardio, prefs: prefs ?? defaultPrefs(), exercises, byId: new Map(exercises.map(e => [e.id, e])) }
+  return { workouts, sets, machines, own, cardio, routines, options, weights, prefs: prefs ?? defaultPrefs(), exercises, byId: new Map(exercises.map(e => [e.id, e])) }
 }
 export type Data = Awaited<ReturnType<typeof loadAll>>
 
@@ -48,13 +61,13 @@ export function activeWorkout(workouts: Workout[], sets: WSet[], now = Date.now(
   return workouts.find(w => w.endedAt === null && now - Math.max(w.startedAt, ...sets.filter(s => s.workoutId === w.id).map(s => s.at)) < IDLE)
 }
 
-async function currentWorkout(plan: string[] = []) {
+async function currentWorkout(plan: string[] = [], routineId?: string) {
   const open = (await db.workouts.toArray()).filter(w => w.endedAt === null)
   const sets = await db.sets.where('workoutId').anyOf(open.map(w => w.id)).toArray()
   const active = activeWorkout(open, sets)
   for (const w of open) if (w !== active) await closeWorkout(w)
   if (active) return active
-  const w: Workout = { id: crypto.randomUUID(), startedAt: Date.now(), endedAt: null, plan }
+  const w: Workout = { id: crypto.randomUUID(), startedAt: Date.now(), endedAt: null, plan, ...(routineId && { routineId }) }
   await db.workouts.add(w)
   return w
 }
@@ -64,7 +77,13 @@ async function closeWorkout(w: Workout) {
   else await db.workouts.delete(w.id)
 }
 const tx = <T>(fn: () => Promise<T>) => db.transaction('rw', db.workouts, db.sets, fn)
-export const startWorkout = (plan: string[]) => tx(() => currentWorkout(plan))
+export const startWorkout = (plan: string[], routineId?: string) => tx(() => currentWorkout(plan, routineId))
+/** Vervangt een oefening in de lopende training, of zet ze erbij als je al sets deed. */
+export const swapExercise = (w: Workout, from: string, to: string) => tx(async () => {
+  const done = await db.sets.where('workoutId').equals(w.id).filter(s => s.exerciseId === from).count()
+  const plan = w.plan.filter(id => id !== to), i = plan.indexOf(from)
+  await db.workouts.update(w.id, { plan: i < 0 ? [...plan, to] : plan.toSpliced(i + (done ? 1 : 0), done ? 0 : 1, to) })
+})
 export const finishWorkout = (w: Workout) => tx(() => closeWorkout(w))
 export const logSet = (s: Omit<WSet, 'id' | 'workoutId' | 'at'>) => tx(async () => {
   const w = await currentWorkout()
@@ -89,7 +108,11 @@ export function sessionsOf(sets: WSet[], machineId: string, skip?: string): Sess
 export const machineOf = (d: Data, ex: Exercise, id: string): Machine =>
   d.machines.find(m => m.id === id) ?? { id: ex.id, exerciseId: ex.id, name: '', step: ex.step, note: '' }
 
-const TABLES = ['workouts', 'sets', 'machines', 'exercises', 'cardio', 'prefs'] as const
+export const optionOf = (d: Data, id: string): Option => d.options.find(o => o.id === id) ?? { id, rest: null, note: '' }
+
+const TABLES = ['workouts', 'sets', 'machines', 'exercises', 'cardio', 'prefs', 'routines', 'options', 'weights'] as const
+/** Deze ontbreken in back-ups van voor versie 2 van de databank. */
+const NEW = ['routines', 'options', 'weights']
 export async function exportJson() {
   const out: Record<string, unknown> = { app: 'setje', version: 1, at: new Date().toISOString() }
   for (const t of TABLES) out[t] = await db.table(t).toArray()
@@ -101,13 +124,18 @@ const str: Check = v => typeof v === 'string' && v.length < 500
 const num: Check = v => Number.isFinite(v) && v >= 0
 const bool: Check = v => typeof v === 'boolean'
 const orNull = (c: Check): Check => v => v === null || c(v)
+const maybe = (c: Check): Check => v => v === undefined || c(v)
+const ids: Check = v => Array.isArray(v) && v.every(str)
 const rec = (c: Check): Check => v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.values(v).every(c)
 const SHAPE: Record<(typeof TABLES)[number], Record<string, Check>> = {
-  workouts: { id: str, startedAt: num, endedAt: orNull(num), plan: v => Array.isArray(v) && v.every(str) },
+  workouts: { id: str, startedAt: num, endedAt: orNull(num), plan: ids, routineId: maybe(str), note: maybe(str) },
   sets: { id: str, workoutId: str, exerciseId: str, machineId: str, at: num, weight: num, reps: num, rir: orNull(num), warmup: bool, pain: bool },
   machines: { id: str, exerciseId: str, name: str, step: num, note: str },
   exercises: { id: str, name: str, tool: str, unit: str, start: bool, load: v => ['external', 'assisted', 'bodyweight', 'duration'].includes(v), min: num, max: num, step: num, muscles: rec(num) },
   cardio: { id: str, at: num, type: str, minutes: num, km: orNull(num) },
+  routines: { id: str, name: str, plan: ids, at: num },
+  options: { id: str, rest: orNull(num), note: str },
+  weights: { id: str, at: num, kg: num },
   prefs: { id: v => v === 'prefs', onboarded: bool, rest: num, lastBackup: num, muscles: v => rec(x => bool(x?.on) && x?.target > 0)(v) && Object.keys(MUSCLES).every(m => m in v) },
 }
 /** Voegt een back-up samen met wat er al staat. Bij één fout wordt niets gewijzigd. */
@@ -116,6 +144,7 @@ export async function importJson(text: string) {
   let j: any
   try { j = JSON.parse(text) } catch { throw bad() }
   if (j?.app !== 'setje' || j.version !== 1) throw bad()
+  for (const t of NEW) j[t] ??= []
   for (const t of TABLES)
     if (!Array.isArray(j[t]) || !j[t].every((r: any) => r && typeof r === 'object' && Object.entries(SHAPE[t]).every(([k, ok]) => ok(r[k])))) throw bad()
   await db.transaction('rw', TABLES.map(t => db.table(t)), async () => { for (const t of TABLES) await db.table(t).bulkPut(j[t]) })
