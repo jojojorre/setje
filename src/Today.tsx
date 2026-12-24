@@ -15,7 +15,7 @@ const POINTS: [IconName, string, string][] = [
 ]
 export function Welcome({ prefs }: { prefs: Prefs }) {
   const start = async (target: number) => { await db.prefs.put({ ...defaultPrefs(target), rest: prefs.rest, onboarded: true }); scrollTo(0, 0) }
-  return <main className="screen welcome"><img src="icon-192.png" alt="" width="84" height="84" /><h1>Welkom bij Setje</h1>
+  return <main className="screen welcome"><img className="art" src="welkom.webp" alt="" /><h1>Welkom bij Setje</h1>
     <ul>{POINTS.map(([icon, title, text]) => <li key={title}><Icon name={icon} /><div><strong>{title}</strong><p>{text}</p></div></li>)}</ul>
     <div className="choose"><h2>Hoe lang train je al?</h2>
       <button className="primary" onClick={() => start(6)}>Minder dan een jaar</button>

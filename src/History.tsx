@@ -33,7 +33,7 @@ export function Feed({ data, months }: { data: Data; months?: boolean }) {
     ...data.workouts.map(w => ({ at: w.startedAt, w, sets: perWorkout.get(w.id) ?? [], c: null })).filter(x => x.sets.length && (months || x.w !== active)),
     ...data.cardio.map(c => ({ at: c.at, w: null, sets: [], c })),
   ].sort((a, b) => b.at - a.at)
-  if (!items.length) return <div className="empty card"><span className="tile"><Icon name="history" /></span><h2>Nog geen trainingen</h2><p>Je trainingen verschijnen hier zodra je je eerste set logt.</p></div>
+  if (!items.length) return <div className="empty card"><img className="art" src="logboek.webp" alt="" /><h2>Nog geen trainingen</h2><p>Je trainingen verschijnen hier zodra je je eerste set logt.</p></div>
   return <>{items.slice(0, limit).map(({ at, w, sets, c }, i, all) => <div className="post" key={c ? c.id : w.id}>
     {months && (i === 0 || month(at) !== month(all[i - 1].at)) && <h2 className="month">{month(at)}</h2>}
     {c ? <CardioCard c={c} /> : <WorkoutCard data={data} w={w} sets={sets} active={active} />}</div>)}

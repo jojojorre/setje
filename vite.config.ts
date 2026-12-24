@@ -6,7 +6,7 @@ export default defineConfig({
   base: './',
   plugins: [react(), VitePWA({
     registerType: 'prompt',
-    workbox: { globPatterns: ['**/*.{js,css,html,png,svg}'] },
+    workbox: { globPatterns: ['**/*.{js,css,html,png,svg,webp}'] },
     manifest: {
       name: 'Setje', short_name: 'Setje', description: 'Log je krachttraining, ook zonder internet.', lang: 'nl',
       display: 'standalone', start_url: '.', scope: '.', background_color: '#12161c', theme_color: '#12161c',

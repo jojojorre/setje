@@ -22,7 +22,7 @@ export function Schemas({ data }: { data: Data }) {
     {routines.length ? <ul className="list">{routines.map(r => <li key={r.id} className="split"><button disabled={busy} onClick={() => start(data, r)} aria-label={`${r.name} starten`}><div className="two"><strong>{r.name}</strong>
         <span>{r === next && 'Aan de beurt · '}{r.plan.length} {r.plan.length === 1 ? 'oefening' : 'oefeningen'}</span></div></button>
         <button className="quiet" aria-label={`${r.name} aanpassen`} onClick={() => setEdit(r)}>Aanpassen</button></li>)}</ul>
-      : <div className="card empty"><h2>Train met een vast schema</h2><p>Je start het met één tik en de app houdt bij welk schema aan de beurt is.</p>
+      : <div className="card empty"><img className="art" src="schema.webp" alt="" /><h2>Train met een vast schema</h2><p>Je start het met één tik en de app houdt bij welk schema aan de beurt is.</p>
         <button className="primary" onClick={() => db.routines.bulkAdd(EXAMPLES.map((e, i) => ({ ...e, id: crypto.randomUUID(), at: Date.now() + i })))}>Begin met Push, Pull en Benen</button></div>}
     <button onClick={() => setEdit({ id: crypto.randomUUID(), name: '', plan: [], at: Date.now() })}>Nieuw schema</button>
     {edit && <RoutineSheet data={data} routine={edit} onClose={() => setEdit(null)} />}</>
