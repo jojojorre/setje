@@ -2,9 +2,12 @@ import { useEffect, useState } from 'react'
 import { startRest } from './App'
 import models from './data/models.json'
 import { activeWorkout, db, logSet, machineOf, MUSCLES, sessionsOf, type Data, type Exercise, type Machine, type WSet } from './db'
-import { advise, bestIndex, daysBetween, plates, strengthIndex, type Advice, type Rules, type Session } from './scores'
+import { advise, bestIndex, daysBetween, plates, strengthIndex, type Advice, type Rules, type Session, type SetData } from './scores'
 import { ago, fmt, setText } from './stats'
-import { checkSet, go, NumField, parse, Rir, SetEditor, Sheet, show, toast, Toggle } from './ui'
+import { checkSet, go, Head, Icon, NumField, parse, Rir, SetEditor, Sheet, show, toast, Toggle } from './ui'
+
+const lastText = (sets: SetData[], ex: Exercise) => ex.load === 'external' && sets.every(s => s.weight === sets[0].weight)
+  ? `${fmt(sets[0].weight)} kg × ${sets.map(s => s.reps).join(', ')}` : sets.map(s => setText({ ...s, rir: null }, ex.load)).join(' / ')
 
 export function Log({ data, ex, wanted }: { data: Data; ex: Exercise; wanted?: string }) {
   const [id, setId] = useState(() => wanted ?? data.sets.findLast(s => s.exerciseId === ex.id)?.machineId ?? ex.id)
@@ -18,21 +21,18 @@ export function Log({ data, ex, wanted }: { data: Data; ex: Exercise; wanted?: s
   const last = past[past.length - 1]
   const others = data.machines.filter(m => m.exerciseId === ex.id && m.id !== ex.id)
   return <>
-    <h1>{ex.name}</h1>
-    <p className="muted">{Object.entries(ex.muscles).filter(([, f]) => f === 1).map(([m]) => MUSCLES[m]).join(', ')}, {ex.min} tot {ex.max} {ex.load === 'duration' ? 'seconden' : 'reps'}. <a href={`#/oefening/${ex.id}`}>Verloop</a></p>
-    <div className="row machine">
-      {others.length > 0 && <label className="field">Toestel<select value={machine.id} onChange={e => setId(e.target.value)}>
+    <Head title={ex.name} back><a className="round" href={`#/oefening/${ex.id}`} aria-label="Verloop"><Icon name="chart" /></a></Head>
+    <div className="sub"><p className="muted">{Object.entries(ex.muscles).filter(([, f]) => f === 1).map(([m]) => MUSCLES[m]).join(', ')}, {ex.min} tot {ex.max} {ex.load === 'duration' ? 'seconden' : 'reps'}</p><button className="quiet" onClick={() => setSettings(true)}>{machine.note ? `Instelling: ${machine.note}` : 'Toestel instellen'}</button></div>
+    {others.length > 0 && <label className="field">Toestel<select value={machine.id} onChange={e => setId(e.target.value)}>
         <option value={ex.id}>Standaard</option>{others.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label>}
-      <button className="quiet" onClick={() => setSettings(true)}>{machine.note ? `Instelling: ${machine.note}` : 'Toestel instellen'}</button>
-    </div>
-    <div className={`advice ${advice.kind}`}>
+    <div className={`advice ${advice.kind}`}><b>{advice.kind === 'pain' ? 'Let op' : 'Voorstel'}</b>
       {advice.weight !== null && <strong>{ex.load === 'external' || advice.weight > 0 ? `${fmt(advice.weight)} kg × ` : ''}{advice.reps[Math.min(today.filter(s => !s.warmup).length, advice.reps.length - 1)]}{ex.load === 'duration' ? ' s' : ex.load === 'external' || advice.weight > 0 ? '' : ' reps'}</strong>}
       <span>{advice.reason}</span>
-      {last && <small>{ago(daysBetween(last.at, Date.now()))}: {last.sets.filter(s => !s.warmup).map(s => setText(s, ex.load)).join(' / ')}</small>}
+      {last && <small>{ago(daysBetween(last.at, Date.now()))}: {lastText(last.sets.filter(s => !s.warmup), ex)}</small>}
     </div>
     <Form key={`${machine.id}-${today.length}`} ex={ex} rules={rules} machine={machine} advice={advice} today={today} past={past} rest={data.prefs.rest} />
-    {today.length > 0 && <section><h2>Vandaag</h2><ul className="list">{today.map((s, i) => <li key={s.id}><button onClick={() => setEdit(s)}>
-      <strong>{setText(s, ex.load)}</strong><span>{s.warmup ? 'Opwarmset' : `Set ${today.slice(0, i + 1).filter(x => !x.warmup).length}`}{s.pain && ', pijn'} · aanpassen</span></button></li>)}</ul></section>}
+    {today.length > 0 && <section><h2>Gelogd</h2><ul className="list">{today.map((s, i) => <li key={s.id}><button onClick={() => setEdit(s)}><span className="tile done"><Icon name="check" /></span>
+      <div className="two"><strong>{setText(s, ex.load)}</strong><span>{s.warmup ? 'Opwarmset' : `Set ${today.slice(0, i + 1).filter(x => !x.warmup).length}`}{s.pain && ', pijn'} · aanpassen</span></div></button></li>)}</ul></section>}
     <button onClick={() => go('')}>Klaar met deze oefening</button>
     {edit && <SetEditor set={edit} ex={ex} onClose={() => setEdit(null)} />}
     {settings && <MachineSheet ex={ex} machine={machine} onDone={setId} onClose={() => setSettings(false)} />}
@@ -63,7 +63,7 @@ function Form({ ex, rules, machine, advice, today, past, rest }: { ex: Exercise;
     const now = strengthIndex(rules, set), best = bestIndex(rules, [...past.flatMap(s => s.sets), ...today])
     toast(now !== null && past.length > 0 && best !== null && now > best ? `Nieuw record op ${ex.name}!` : 'Set bewaard')
   }
-  return <section className="form">
+  return <section className="form card">
     <div className="head"><h2>{warmup ? 'Opwarmset' : `Set ${n + 1}`}{!warmup && before ? <small> van {Math.max(before, n + 1)}</small> : null}</h2><Toggle on={warmup} set={setWarmup}>Opwarmset</Toggle><Toggle on={pain} set={setPain}>Pijn</Toggle></div>
     <div className="pair">
     {ex.unit && <NumField label={`Gewicht (${ex.unit})`} value={weight} onChange={setWeight} step={machine.step || 1} />}

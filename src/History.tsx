@@ -1,48 +1,71 @@
 import { useState } from 'react'
-import { activeWorkout, db, deleteWorkout, machineOf, sessionsOf, type Data, type Exercise, type WSet } from './db'
+import { activeWorkout, db, deleteWorkout, machineOf, sessionsOf, startWorkout, type Cardio, type Data, type Exercise, type Workout, type WSet } from './db'
 import { bestIndex } from './scores'
 import { fmt, setText } from './stats'
-import { SetEditor, toast } from './ui'
+import { go, Head, Icon, SetEditor, Tile, toast } from './ui'
 
-const day = (t: number) => new Date(t).toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+const day = (t: number) => new Date(t).toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' })
+const month = (t: number) => new Date(t).toLocaleDateString('nl-BE', { month: 'long', year: 'numeric' })
 
 export function History({ data }: { data: Data }) {
-  const [open, setOpen] = useState<string | null>(null), [edit, setEdit] = useState<WSet | null>(null), [limit, setLimit] = useState(30)
+  return <><Head title="Geschiedenis" /><Feed data={data} months /></>
+}
+
+/** Trainingen en cardio als kaarten, nieuwste eerst. */
+export function Feed({ data, months }: { data: Data; months?: boolean }) {
+  const [limit, setLimit] = useState(months ? 30 : 5)
   const active = activeWorkout(data.workouts, data.sets)
   const items = [
-    ...data.workouts.map(w => ({ at: w.startedAt, w, sets: data.sets.filter(s => s.workoutId === w.id), c: null })).filter(x => x.sets.length),
+    ...data.workouts.map(w => ({ at: w.startedAt, w, sets: data.sets.filter(s => s.workoutId === w.id), c: null })).filter(x => x.sets.length && (months || x.w !== active)),
     ...data.cardio.map(c => ({ at: c.at, w: null, sets: [], c })),
   ].sort((a, b) => b.at - a.at)
-  const remove = async (id: string, sets: WSet[]) => {
-    const w = data.workouts.find(x => x.id === id)!
-    await deleteWorkout(id)
+  if (!items.length) return <div className="empty card"><span className="tile"><Icon name="history" /></span><h2>Nog geen trainingen</h2><p>Je trainingen verschijnen hier zodra je je eerste set logt.</p></div>
+  return <>{items.slice(0, limit).map(({ at, w, sets, c }, i, all) => <div className="post" key={c ? c.id : w.id}>
+    {months && (i === 0 || month(at) !== month(all[i - 1].at)) && <h2 className="month">{month(at)}</h2>}
+    {c ? <CardioCard c={c} /> : <WorkoutCard data={data} w={w} sets={sets} active={active} />}</div>)}
+    {items.length > limit && (months ? <button onClick={() => setLimit(limit + 30)}>Meer tonen</button> : <button onClick={() => go('geschiedenis')}>Alle trainingen</button>)}</>
+}
+
+function CardioCard({ c }: { c: Cardio }) {
+  return <article className="card"><header><span className="tile"><Icon name="run" /></span><div className="two"><strong>{day(c.at)}</strong>
+    <span>{c.type}, {fmt(c.minutes)} min{c.km !== null && `, ${fmt(c.km)} km`}</span></div>
+    <button className="quiet" aria-label={`${c.type} verwijderen`} onClick={async () => { await db.cardio.delete(c.id); toast('Cardio verwijderd', () => db.cardio.add(c)) }}>Wissen</button></header></article>
+}
+
+function WorkoutCard({ data, w, sets, active }: { data: Data; w: Workout; sets: WSet[]; active?: Workout }) {
+  const [open, setOpen] = useState(false), [edit, setEdit] = useState<WSet | null>(null)
+  const groups = [...Map.groupBy(sets, s => s.exerciseId)].flatMap(([id, list]) => { const ex = data.byId.get(id); return ex ? [{ ex, list }] : [] })
+  const best = (ex: Exercise, list: WSet[]) => { const work = list.filter(s => !s.warmup)
+    return work.length ? work.reduce((a, b) => (ex.load === 'assisted' ? b.weight < a.weight : b.weight > a.weight) || (b.weight === a.weight && b.reps > a.reps) ? b : a) : null }
+  const remove = async () => {
+    await deleteWorkout(w.id)
     toast('Training verwijderd', () => db.transaction('rw', db.workouts, db.sets, async () => { await db.workouts.put(w); await db.sets.bulkPut(sets) }))
   }
-  return <><h1>Geschiedenis</h1>
-    {!items.length && <p>Hier komen je trainingen. <a href="#/kies">Log je eerste set</a></p>}
-    <ul className="list">{items.slice(0, limit).map(({ at, w, sets, c }) => c
-      ? <li key={c.id}><div className="line"><strong>{day(at)}</strong><span>{c.type}, {fmt(c.minutes)} min{c.km !== null && `, ${fmt(c.km)} km`}</span>
-          <button className="quiet" aria-label={`${c.type} verwijderen`} onClick={async () => { await db.cardio.delete(c.id); toast('Cardio verwijderd', () => db.cardio.add(c)) }}>Verwijderen</button></div></li>
-      : <li key={w.id}><button aria-expanded={open === w.id} onClick={() => setOpen(open === w.id ? null : w.id)}><strong>{day(at)}</strong>
-          <span>{sets.filter(s => !s.warmup).length} sets, {Math.max(1, Math.round((sets[sets.length - 1].at - at) / 60_000))} min{w === active && ', bezig'}</span></button>
-        {open === w.id && <div className="detail">{[...Map.groupBy(sets, s => s.exerciseId)].map(([id, list]) => { const ex = data.byId.get(id)
-          return ex && <div key={id}><a href={`#/oefening/${id}`}>{ex.name}</a><div className="chips">{list.map(s => <button key={s.id} onClick={() => setEdit(s)}>{setText(s, ex.load)}{s.warmup && ' (opwarmen)'}{s.pain && ' (pijn)'}</button>)}</div></div> })}
-          <button className="danger" onClick={() => remove(w.id, sets)}>Training verwijderen</button></div>}</li>)}</ul>
-    {items.length > limit && <button onClick={() => setLimit(limit + 30)}>Meer tonen</button>}
-    {edit && <SetEditor set={edit} ex={data.byId.get(edit.exerciseId)!} onClose={() => setEdit(null)} />}</>
+  const n = sets.filter(s => !s.warmup).length
+  return <article className="card"><header><Tile ex={groups[0]?.ex ?? data.exercises[0]} /><div className="two"><strong>{day(w.startedAt)}</strong>
+      <span>{n} {n === 1 ? 'set' : 'sets'} · {Math.max(1, Math.round((sets[sets.length - 1].at - w.startedAt) / 60_000))} min{w === active && ' · bezig'}</span></div></header>
+    {!open && <ul className="lines">{groups.slice(0, 5).map(({ ex, list }) => { const b = best(ex, list)
+      return <li key={ex.id}><span>{ex.name}</span><b>{b ? setText({ ...b, rir: null }, ex.load) : 'opwarmen'}</b></li> })}
+      {groups.length > 5 && <li><span>en {groups.length - 5} meer</span></li>}</ul>}
+    {open && <div className="detail">{groups.map(({ ex, list }) => <div key={ex.id}><a href={`#/oefening/${ex.id}`}>{ex.name}</a>
+      <div className="chips">{list.map(s => <button key={s.id} onClick={() => setEdit(s)}>{setText(s, ex.load)}{s.warmup && ' (opwarmen)'}{s.pain && ' (pijn)'}</button>)}</div></div>)}
+      <button className="danger" onClick={remove}>Training verwijderen</button></div>}
+    <footer><button className="quiet" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Minder tonen' : 'Alle sets'}</button>
+      {!active && <button className="quiet" onClick={async () => { await startWorkout(groups.map(g => g.ex.id)); go(''); scrollTo(0, 0) }}><Icon name="repeat" />Herhaal training</button>}</footer>
+    {edit && <SetEditor set={edit} ex={data.byId.get(edit.exerciseId)!} onClose={() => setEdit(null)} />}</article>
 }
 
 export function ExerciseHistory({ data, ex }: { data: Data; ex: Exercise }) {
   const ids = [...new Set(data.sets.filter(s => s.exerciseId === ex.id).map(s => s.machineId))]
   const strength = ex.load === 'external'
-  return <><h1>{ex.name}</h1>
+  return <><Head title={ex.name} back />
     <p className="muted">{strength ? 'Geschat gewicht dat je één keer kunt heffen, in kg.' : ex.load === 'duration' ? 'Langste set, in seconden.' : 'Meeste reps in één set.'}</p>
     {!ids.length && <p>Nog geen sets gelogd.</p>}
     {ids.map(id => {
       const s = sessionsOf(data.sets, id)
       const points = s.flatMap(x => { const v = strength ? bestIndex(ex, x.sets) : Math.max(0, ...x.sets.filter(y => !y.warmup).map(y => y.reps)) || null; return v === null ? [] : [{ at: x.at, v }] })
       return <section key={id}>{ids.length > 1 && <h2>{machineOf(data, ex, id).name || 'Standaard'}</h2>}<Chart points={points} />
-        <ul className="list">{[...s].reverse().map(x => <li key={x.at}><div className="line"><strong>{day(x.at)}</strong><span>{x.sets.map(y => setText(y, ex.load) + (y.warmup ? ' (opwarmen)' : '')).join(' / ')}</span></div></li>)}</ul></section>
+        <ul className="list">{[...s].reverse().map(x => <li key={x.at}><div className="line"><div className="two"><strong>{day(x.at)}</strong><span>{x.sets.map(y => setText(y, ex.load) + (y.warmup ? ' (opwarmen)' : '')).join(' / ')}</span></div></div></li>)}</ul></section>
     })}
     <a className="button primary" href={`#/log/${ex.id}`}>Set loggen</a></>
 }
@@ -50,10 +73,12 @@ export function ExerciseHistory({ data, ex }: { data: Data; ex: Exercise }) {
 function Chart({ points }: { points: { at: number; v: number }[] }) {
   if (points.length < 2) return <p className="muted">Na twee trainingen zie je hier een grafiek.</p>
   const v = points.map(p => p.v), lo = Math.min(...v), hi = Math.max(...v), t0 = points[0].at, t1 = points[points.length - 1].at
-  const x = (t: number) => 46 + (264 * (t - t0)) / (t1 - t0 || 1), y = (n: number) => hi === lo ? 60 : 105 - (90 * (n - lo)) / (hi - lo)
+  const x = (t: number) => 46 + (260 * (t - t0)) / (t1 - t0 || 1), y = (n: number) => hi === lo ? 60 : 105 - (85 * (n - lo)) / (hi - lo)
   const d = (t: number) => new Date(t).toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' })
-  return <svg className="chart" viewBox="0 0 320 135" role="img" aria-label={`Van ${fmt(Math.round(v[0]))} naar ${fmt(Math.round(v[v.length - 1]))} in ${points.length} trainingen`}>
-    <path className="grid" d="M46 15H310M46 105H310" /><text x="40" y="19" textAnchor="end">{fmt(Math.round(hi))}</text>{hi !== lo && <text x="40" y="109" textAnchor="end">{fmt(Math.round(lo))}</text>}
-    <polyline points={points.map(p => `${x(p.at)},${y(p.v)}`).join(' ')} />{points.map(p => <circle key={p.at} cx={x(p.at)} cy={y(p.v)} r="3.5" />)}
-    <text x="46" y="127">{d(t0)}</text><text x="310" y="127" textAnchor="end">{d(t1)}</text></svg>
+  const line = points.map(p => `${x(p.at)},${y(p.v)}`).join(' ')
+  return <div className="card chartcard"><p><b>{fmt(Math.round(v[v.length - 1]))}</b> {hi !== lo && <span>{v[v.length - 1] >= v[0] ? '+' : '−'}{fmt(Math.abs(Math.round(v[v.length - 1] - v[0])))} sinds {d(t0)}</span>}</p>
+    <svg className="chart" viewBox="0 0 320 135" role="img" aria-label={`Van ${fmt(Math.round(v[0]))} naar ${fmt(Math.round(v[v.length - 1]))} in ${points.length} trainingen`}>
+    <path className="grid" d="M46 20H306M46 105H306" /><text x="40" y="24" textAnchor="end">{fmt(Math.round(hi))}</text>{hi !== lo && <text x="40" y="109" textAnchor="end">{fmt(Math.round(lo))}</text>}
+    <polygon points={`46,105 ${line} ${x(t1)},105`} /><polyline points={line} />{points.map(p => <circle key={p.at} cx={x(p.at)} cy={y(p.v)} r="3.5" />)}
+    <text x="46" y="127">{d(t0)}</text><text x="306" y="127" textAnchor="end">{d(t1)}</text></svg></div>
 }

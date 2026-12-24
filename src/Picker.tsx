@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import models from './data/models.json'
 import { db, MUSCLES, type Data, type Exercise } from './db'
-import { go, NumField, parse, Sheet } from './ui'
+import { setText } from './stats'
+import { go, Head, Icon, NumField, parse, Sheet, Tile } from './ui'
 
 const clean = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
 const LOADS = { external: 'Gewicht en reps', bodyweight: 'Lichaamsgewicht', assisted: 'Met ondersteuning', duration: 'Op tijd' }
@@ -11,7 +12,7 @@ export function Picker({ data, muscle }: { data: Data; muscle: string }) {
   const [q, setQ] = useState(''), [m, setM] = useState(muscle in MUSCLES ? muscle : ''), [own, setOwn] = useState(false)
   const words = clean(q).split(' ').filter(Boolean)
   const hit = (s: string) => { const c = clean(s); return words.every(w => c.includes(w)) }
-  const used = new Set(data.sets.map(s => s.exerciseId))
+  const lastOf = new Map(data.sets.filter(s => !s.warmup).map(s => [s.exerciseId, s])), used = new Set(data.sets.map(s => s.exerciseId))
   const rank = (e: Exercise) => (used.has(e.id) ? 4 : 0) + (m && e.muscles[m] === 1 ? 2 : 0) + (e.start || data.own.includes(e) ? 1 : 0)
   const filtered = data.exercises.filter(e => (!m || m in e.muscles) && (!words.length || hit(`${e.name} ${e.tool} ${Object.keys(e.muscles).map(k => MUSCLES[k]).join(' ')}`)))
     .sort((a, b) => rank(b) - rank(a))
@@ -27,13 +28,14 @@ export function Picker({ data, muscle }: { data: Data; muscle: string }) {
     go(`log/${ex.id}/${id}`)
   }
   return <>
-    <h1>Kies een oefening</h1>
-    <input type="search" className="search" placeholder="Oefening, spier of naam op het toestel" aria-label="Zoek een oefening" value={q} onChange={e => setQ(e.target.value)} />
-    <label className="field">Spiergroep<select value={m} onChange={e => setM(e.target.value)}><option value="">Alle spieren</option>{Object.entries(MUSCLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-    <ul className="list">{short.map(e => <li key={e.id}><a href={`#/log/${e.id}`}><strong>{e.name}</strong>
-      <span>{e.tool} · {Object.entries(e.muscles).filter(([, f]) => f === 1).map(([k]) => MUSCLES[k]).join(', ')}</span></a></li>)}</ul>
+    <Head title="Oefeningen" back />
+    <div className="searchbox"><Icon name="search" /><input type="search" className="search" placeholder="Zoek oefening of toestel" aria-label="Zoek een oefening" value={q} onChange={e => setQ(e.target.value)} /></div>
+    <div className="scroller filters" role="group" aria-label="Spiergroep">{[['', 'Alle'], ...Object.entries(MUSCLES)].map(([k, v]) => <button key={k} aria-pressed={m === k} ref={m === k ? el => { el?.scrollIntoView({ inline: 'center', block: 'nearest' }) } : undefined} onClick={() => setM(k)}>{v}</button>)}</div>
+    <ul className="list">{short.map(e => { const last = lastOf.get(e.id)
+      return <li key={e.id}><a href={`#/log/${e.id}`}><Tile ex={e} /><div className="two"><strong>{e.name}</strong>
+        <span>{e.tool} · {Object.entries(e.muscles).filter(([, f]) => f === 1).map(([k]) => MUSCLES[k]).join(', ')}{last && ` · ${setText({ ...last, rir: null }, e.load)}`}</span></div><Icon name="next" /></a></li> })}</ul>
     {brands.length > 0 && <><h2>Naam op het toestel</h2><ul className="list">{brands.map(x => <li key={x.brand + x.name + x.ex.id}>
-      <button onClick={() => pickBrand(x.brand, x.name, x.ex)}><strong>{x.name}</strong><span>{x.brand} · {x.ex.name}</span></button></li>)}</ul></>}
+      <button onClick={() => pickBrand(x.brand, x.name, x.ex)}><Tile ex={x.ex} /><div className="two"><strong>{x.name}</strong><span>{x.brand} · {x.ex.name}</span></div><Icon name="next" /></button></li>)}</ul></>}
     {!short.length && !brands.length && <p>Niets gevonden. Probeer een ander woord of maak zelf een oefening.</p>}
     {!words.length && !m && <p className="muted">Dit is een korte lijst. Zoek of kies een spiergroep voor alle {data.exercises.length} oefeningen.</p>}
     <button onClick={() => setOwn(true)}>Eigen oefening maken</button>

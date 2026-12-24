@@ -46,7 +46,7 @@ test('sets loggen, herladen, aanpassen, verwijderen en afronden', async ({ page 
   await expect(page.getByRole('timer')).toContainText(/[12]:\d\d/)
   // Alles voor een set past boven de balk, ook met de timer erbij.
   await page.evaluate(() => scrollTo(0, 0))
-  const [knop, balk] = [await page.getByRole('button', { name: 'Set klaar' }).boundingBox(), await page.locator('footer').boundingBox()]
+  const [knop, balk] = [await page.getByRole('button', { name: 'Set klaar' }).boundingBox(), await page.locator('.rest').boundingBox()]
   expect(knop!.y + knop!.height).toBeLessThan(balk!.y)
   await page.screenshot({ path: 'test-results/set2.png' })
   // De volgende set kost twee tikken: gewicht en reps staan al klaar.
@@ -72,7 +72,7 @@ test('sets loggen, herladen, aanpassen, verwijderen en afronden', async ({ page 
   await page.getByRole('button', { name: 'Training afronden' }).click()
   await expect(page.getByRole('button', { name: 'Training starten' })).toBeVisible()
   await page.getByRole('link', { name: 'Geschiedenis' }).click()
-  await expect(page.getByText(/2 sets/)).toBeVisible()
+  await expect(page.getByText(/^2 sets · /)).toBeVisible()
 })
 
 test('werkt volledig offline na het eerste bezoek', async ({ page, context }) => {
@@ -134,7 +134,7 @@ test('voorstel, record, scores, grafiek en herhalen', async ({ page }) => {
   await page.goto('/#/')
   await page.screenshot({ path: 'test-results/vandaag.png' })
   await page.getByRole('button', { name: 'Training afronden' }).click()
-  await page.getByRole('button', { name: /Herhaal vorige training/ }).click()
+  await page.getByRole('button', { name: 'Herhaal training' }).first().click()
   await expect(page.getByText('nog te doen')).toBeVisible()
 })
 

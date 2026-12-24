@@ -8,9 +8,9 @@ import { Log } from './Log'
 import { Picker } from './Picker'
 import { Settings } from './Settings'
 import { Today, Welcome } from './Today'
-import { Toast } from './ui'
+import { Icon, Toast } from './ui'
 
-const TABS = [['', 'Vandaag'], ['lichaam', 'Lichaam'], ['geschiedenis', 'Geschiedenis'], ['instellingen', 'Instellingen']] as const
+const TABS = [['', 'Vandaag', 'home'], ['lichaam', 'Lichaam', 'body'], ['geschiedenis', 'Geschiedenis', 'history']] as const
 const read = () => location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent)
 
 export function App() {
@@ -29,11 +29,11 @@ export function App() {
   const ex = a ? data.byId.get(a) : undefined
   return <>
     {fresh && <div className="banner"><span>Er is een nieuwe versie.</span><button onClick={() => updateServiceWorker(true)}>Bijwerken</button></div>}
-    <main className="screen">
+    <main className="screen" key={page}>
       {page === 'kies' ? <Picker data={data} muscle={a ?? ''} />
         : page === 'log' && ex ? <Log key={ex.id} data={data} ex={ex} wanted={b} />
         : page === 'oefening' && ex ? <ExerciseHistory data={data} ex={ex} />
-        : page === 'lichaam' ? <Body data={data} />
+        : page === 'lichaam' ? <Body data={data} first={a} />
         : page === 'geschiedenis' ? <History data={data} />
         : page === 'instellingen' ? <Settings data={data} />
         : <Today data={data} />}
@@ -41,7 +41,8 @@ export function App() {
     <Toast />
     <footer>
       <RestTimer />
-      <nav aria-label="Schermen">{TABS.map(([p, name]) => <a key={p} href={`#/${p}`} aria-current={page === p ? 'page' : undefined}>{name}</a>)}</nav>
+      {page !== 'log' && <div className="dock"><nav className="glass" aria-label="Schermen">{TABS.map(([p, name, icon]) => <a key={p} href={`#/${p}`} aria-current={page === p ? 'page' : undefined}><Icon name={icon} />{name}</a>)}</nav>
+        <a className="glass add" href="#/kies" aria-label="Oefening zoeken" aria-current={page === 'kies' ? 'page' : undefined}><Icon name="search" /></a></div>}
     </footer>
   </>
 }
@@ -65,10 +66,10 @@ function beep() {
 }
 function RestTimer() {
   const [end, setEnd] = useState(() => Number(localStorage.getItem('rest')))
-  const [now, setNow] = useState(Date.now)
+  const [now, setNow] = useState(Date.now), [total, setTotal] = useState(() => Math.ceil((end - Date.now()) / 1000))
   const rang = useRef(0)
   useEffect(() => {
-    const on = () => { setEnd(Number(localStorage.getItem('rest'))); setNow(Date.now()) }
+    const on = () => { const e = Number(localStorage.getItem('rest')); setEnd(e); setNow(Date.now()); setTotal(Math.ceil((e - Date.now()) / 1000)) }
     addEventListener('rest', on)
     return () => removeEventListener('rest', on)
   }, [])
@@ -88,9 +89,9 @@ function RestTimer() {
   if (!visible) return null
   const set = (v: number) => { localStorage.setItem('rest', String(v)); setEnd(v) }
   const left = Math.max(0, Math.ceil((end - now) / 1000))
-  return <div className={left ? 'rest' : 'rest done'}>
+  return <div className={left ? 'glass rest' : 'glass rest done'}><i style={{ transform: `scaleX(${Math.min(1, left / Math.max(1, total))})` }} />
     <strong role="timer">{left ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : 'Klaar voor je volgende set'}</strong>
-    {left > 0 && <button onClick={() => set(end + 30_000)}>+30 s</button>}
+    {left > 0 && <button onClick={() => { set(end + 30_000); setTotal(total + 30) }}>+30 s</button>}
     <button onClick={() => set(0)}>{left ? 'Stop' : 'Sluiten'}</button>
   </div>
 }

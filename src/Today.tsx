@@ -1,24 +1,31 @@
-import { useState } from 'react'
-import { activeWorkout, db, defaultPrefs, finishWorkout, startWorkout, type Data, type Prefs } from './db'
+import { useEffect, useState } from 'react'
+import { activeWorkout, db, defaultPrefs, finishWorkout, type Data, type Prefs } from './db'
+import { Feed } from './History'
 import { DAY } from './scores'
-import { ago, muscleStats, needsWork, why } from './stats'
-import { daysBetween } from './scores'
-import { go, NumField, parse, Sheet, toast } from './ui'
+import { muscleStats, needsWork, why, type Muscle } from './stats'
+import { go, Head, Icon, NumField, parse, Sheet, Tile, toast, type IconName } from './ui'
 
+const POINTS: [IconName, string, string][] = [
+  ['phone', 'Alles op je telefoon', 'Geen account, geen kosten en geen internet nodig.'],
+  ['check', 'Log in twee tikken', 'Je tikt aan hoeveel reps je nog had gekund (RIR). Dat stuurt je volgende voorstel.'],
+  ['heart', 'Luister naar je lichaam', 'De voorstellen zijn geen medisch advies. Stop bij pijn.'],
+]
 export function Welcome({ prefs }: { prefs: Prefs }) {
-  const start = (target: number) => db.prefs.put({ ...defaultPrefs(target), rest: prefs.rest, onboarded: true })
-  return <main className="screen welcome"><h1>Setje</h1>
-    <p className="lead">Log je sets, zie welke spiergroep achterloopt en weet wat je volgende keer doet.</p>
-    <ul>
-      <li>Alles blijft op dit toestel. Geen account, geen kosten, geen internet nodig.</li>
-      <li>Na elke set tik je aan hoeveel reps je er nog had gekund. Dat heet RIR en stuurt je voorstel.</li>
-      <li>De voorstellen zijn geen medisch advies. Stop bij pijn.</li>
-    </ul>
-    <h2>Hoe lang train je al?</h2>
-    <button className="primary" onClick={() => start(6)}>Minder dan een jaar</button>
-    <button className="primary" onClick={() => start(12)}>Langer dan een jaar</button>
-    <p className="muted">Dit bepaalt je weekdoel: 6 of 12 sets per spiergroep. Je kunt het later per spier aanpassen.</p>
+  const start = async (target: number) => { await db.prefs.put({ ...defaultPrefs(target), rest: prefs.rest, onboarded: true }); scrollTo(0, 0) }
+  return <main className="screen welcome"><img src="icon-192.png" alt="" width="84" height="84" /><h1>Welkom bij Setje</h1>
+    <ul>{POINTS.map(([icon, title, text]) => <li key={title}><Icon name={icon} /><div><strong>{title}</strong><p>{text}</p></div></li>)}</ul>
+    <div className="choose"><h2>Hoe lang train je al?</h2>
+      <button className="primary" onClick={() => start(6)}>Minder dan een jaar</button>
+      <button className="primary" onClick={() => start(12)}>Langer dan een jaar</button>
+      <p className="muted">Dit bepaalt je weekdoel: 6 of 12 sets per spier. Je past het later aan bij Instellingen.</p></div>
   </main>
+}
+
+function Ring({ m }: { m: Muscle }) {
+  const full = m.training >= 100
+  return <a href={`#/lichaam/${m.id}`} className={full ? 'ring full' : 'ring'} aria-label={`${m.name}: ${why(m)}`}>
+    <span><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="32" />{m.training > 0 && <circle className="arc" cx="36" cy="36" r="32" pathLength="100" strokeDasharray={`${m.training} 100`} />}</svg>
+      {full ? <Icon name="check" /> : <b>{Math.round(m.training)}<small>%</small></b>}</span>{m.name}</a>
 }
 
 export function Today({ data }: { data: Data }) {
@@ -26,35 +33,33 @@ export function Today({ data }: { data: Data }) {
   const active = activeWorkout(data.workouts, data.sets)
   const now = active ? data.sets.filter(s => s.workoutId === active.id) : []
   const list = active ? [...new Set([...active.plan, ...now.map(s => s.exerciseId)])].filter(id => data.byId.has(id)) : []
-  const advice = needsWork(muscleStats(data)).slice(0, 3)
-  const last = data.workouts.find(w => w !== active && data.sets.some(s => s.workoutId === w.id))
-  const lastIds = last ? [...new Set(data.sets.filter(s => s.workoutId === last.id).map(s => s.exerciseId))].filter(id => data.byId.has(id)) : []
-  const recent = [...new Set(data.sets.map(s => s.exerciseId).reverse())].filter(id => data.byId.has(id) && !list.includes(id)).slice(0, 6)
+  const muscles = muscleStats(data).filter(m => m.on).sort((a, b) => b.attention - a.attention), tip = needsWork(muscles)[0]
   const overdue = data.sets.length > 0 && Date.now() - Math.max(data.prefs.lastBackup, data.sets[0].at) > 14 * DAY
   const ios = /iPhone|iPad/.test(navigator.userAgent) && !matchMedia('(display-mode: standalone)').matches
-
   return <>
-    <h1>Vandaag</h1>
-    {ios && <p className="note">Zet de app op je beginscherm: tik in Safari op Deel en dan op “Zet op beginscherm”. Zo wist je iPhone je trainingen niet.</p>}
-    {overdue && <p className="note">Je laatste back-up is meer dan twee weken oud. <a href="#/instellingen">Maak een back-up</a></p>}
-    {active ? <section><h2>Bezig met trainen</h2>
-      <ul className="list">{list.map(id => { const n = now.filter(s => s.exerciseId === id && !s.warmup).length
-        return <li key={id}><a href={`#/log/${id}`}><strong>{data.byId.get(id)!.name}</strong><span>{n ? `${n} ${n === 1 ? 'set' : 'sets'}` : 'nog te doen'}</span></a></li> })}</ul>
-      <button className="primary" onClick={() => go('kies')}>Oefening toevoegen</button>
-      <button onClick={async () => { await finishWorkout(active); toast(now.length ? 'Training bewaard' : 'Lege training gewist') }}>Training afronden</button>
-    </section> : <section>
-      <button className="primary" onClick={() => go('kies')}>Training starten</button>
-      {last && lastIds.length > 0 && <button onClick={() => startWorkout(lastIds)}>Herhaal vorige training
-        <small>{lastIds.slice(0, 3).map(id => data.byId.get(id)!.name).join(', ')}{lastIds.length > 3 && ` en ${lastIds.length - 3} meer`}</small></button>}
-    </section>}
-    {data.sets.length > 0 && advice.length > 0 && <section><h2>Deze spieren vragen aandacht</h2>
-      <ul className="list">{advice.map(m => <li key={m.id}><a href={`#/kies/${m.id}`}><strong>{m.name}</strong><span>{why(m)}</span></a></li>)}</ul></section>}
-    {recent.length > 0 && <section><h2>Recente oefeningen</h2>
-      <ul className="list">{recent.map(id => <li key={id}><a href={`#/log/${id}`}><strong>{data.byId.get(id)!.name}</strong>
-        <span>{ago(daysBetween(data.sets.findLast(s => s.exerciseId === id)!.at, Date.now()))}</span></a></li>)}</ul></section>}
-    <button onClick={() => setCardio(true)}>Cardio toevoegen</button>
+    <Head title="Vandaag" over={new Date().toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' })} />
+    <a className="round corner" href="#/instellingen" aria-label="Instellingen"><Icon name="gear" /></a>
+    {ios && <p className="note">Zet Setje eerst op je beginscherm: tik in Safari op Deel en dan op “Zet op beginscherm”. Log pas daarna, want Safari en het icoon bewaren je trainingen apart.</p>}
+    <div className="scroller rings" role="group" aria-label="Weekdoel per spiergroep">{[...muscles].sort((a, b) => b.training - a.training).map(m => <Ring key={m.id} m={m} />)}</div>
+    {active ? <section className="card live"><header><div className="two"><h2>Bezig met trainen</h2><Elapsed from={active.startedAt} /></div>
+        <button className="quiet" aria-label="Training afronden" onClick={async () => { await finishWorkout(active); toast(now.length ? 'Training bewaard' : 'Lege training gewist') }}>Afronden</button></header>
+      <ul className="rows">{list.map(id => { const n = now.filter(s => s.exerciseId === id && !s.warmup).length, ex = data.byId.get(id)!
+        return <li key={id}><a href={`#/log/${id}`}><Tile ex={ex} /><div className="two"><strong>{ex.name}</strong><span>{n ? `${n} ${n === 1 ? 'set' : 'sets'}` : 'nog te doen'}</span></div><Icon name="next" /></a></li> })}</ul>
+      <button className="primary" onClick={() => go('kies')}>Oefening toevoegen</button></section>
+      : <button className="primary big" onClick={() => go('kies')}>Training starten</button>}
+    {data.sets.length > 0 && tip && <a className="tip card" href={`#/kies/${tip.id}`}><div className="two"><strong>{tip.name} kan aandacht gebruiken</strong><span>{why(tip)}</span></div><Icon name="next" /></a>}
+    {overdue && <a className="tip card" href="#/instellingen"><div className="two"><strong>Maak een back-up</strong><span>De vorige is meer dan twee weken oud.</span></div><Icon name="next" /></a>}
+    <div className="title"><h2>Je trainingen</h2><button className="quiet" onClick={() => setCardio(true)}>Cardio toevoegen</button></div>
+    <Feed data={data} />
     {cardio && <CardioSheet onClose={() => setCardio(false)} />}
   </>
+}
+
+function Elapsed({ from }: { from: number }) {
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 15_000); return () => clearInterval(t) }, [])
+  const min = Math.max(0, Math.floor((now - from) / 60_000))
+  return <span>{min < 1 ? 'net begonnen' : `${min} min bezig`}</span>
 }
 
 function CardioSheet({ onClose }: { onClose: () => void }) {

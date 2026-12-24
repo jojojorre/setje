@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { db, exportCsv, exportJson, importJson, MUSCLES, wipe, type Data, type Prefs } from './db'
 import { fmt } from './stats'
-import { toast } from './ui'
+import { Head, toast } from './ui'
 
 /** Geeft false als je het deelvenster annuleert. */
 async function deliver(name: string, type: string, text: string) {
@@ -28,11 +28,11 @@ export function Settings({ data }: { data: Data }) {
   const restore = async (f?: File) => {
     if (!f) return
     try { toast(`Back-up teruggezet: ${await importJson(await f.text())} sets`) } catch (e) { toast((e as Error).message) }
-    file.current!.value = ''
+    if (file.current) file.current.value = ''
   }
   const clear = async () => { if (confirm('Alle trainingen op dit toestel wissen? Dit kan niet ongedaan worden gemaakt. Maak eerst een back-up.')) { await wipe(); localStorage.removeItem('rest'); location.hash = '#/' } }
-  return <><h1>Instellingen</h1>
-    <section><h2>Back-up</h2>
+  return <><Head title="Instellingen" back />
+    <section className="card"><h2>Back-up</h2>
       <p>{prefs.lastBackup ? `Laatste back-up: ${new Date(prefs.lastBackup).toLocaleDateString('nl-BE')}.` : 'Je hebt nog geen back-up.'} Bewaar het bestand buiten je telefoon, bijvoorbeeld in iCloud of Google Drive.</p>
       <button className="primary" onClick={backup}>Back-up maken</button>
       <button onClick={() => file.current!.click()}>Back-up terugzetten</button>
@@ -40,12 +40,12 @@ export function Settings({ data }: { data: Data }) {
       <button onClick={async () => deliver(`setje-${stamp()}.csv`, 'text/csv', await exportCsv())}>Exporteren naar Excel (CSV)</button>
       {kept === false && <p className="muted">Je browser belooft nog geen blijvende opslag. Zet de app op je beginscherm en maak af en toe een back-up.</p>}
     </section>
-    <section><h2>Rusttijd na een set</h2><div className="segment" role="group" aria-label="Rusttijd">{[60, 90, 120, 180].map(r => <button key={r} aria-pressed={prefs.rest === r} onClick={() => save({ rest: r })}>{fmt(r / 60)} min</button>)}</div>
+    <section className="card"><h2>Rusttijd na een set</h2><div className="segment" role="group" aria-label="Rusttijd">{[60, 90, 120, 180].map(r => <button key={r} aria-pressed={prefs.rest === r} onClick={() => save({ rest: r })}>{fmt(r / 60)} min</button>)}</div>
       <p className="muted">Het signaal klinkt alleen als de app open staat. De app houdt je scherm aan tijdens de rust.</p></section>
     <section><h2>Weekdoel per spiergroep</h2><p className="muted">Zet een spier uit als je ze niet wilt trainen, bijvoorbeeld bij een blessure.</p>
       <ul className="list goals">{Object.entries(MUSCLES).map(([id, name]) => { const m = prefs.muscles[id], set = (x: Partial<typeof m>) => save({ muscles: { ...prefs.muscles, [id]: { ...m, ...x } } })
-        return <li key={id}><label className="toggle"><input type="checkbox" checked={m.on} onChange={e => set({ on: e.target.checked })} />{name}</label>
+        return <li key={id}><label className="toggle switch"><input type="checkbox" checked={m.on} onChange={e => set({ on: e.target.checked })} />{name}</label>
           <select aria-label={`Sets per week voor ${name}`} disabled={!m.on} value={m.target} onChange={e => set({ target: Number(e.target.value) })}>{[2, 4, 6, 8, 10, 12, 14, 16, 18, 20].map(n => <option key={n} value={n}>{n} sets</option>)}</select></li> })}</ul></section>
-    <section><h2>Gegevens</h2><p>Je trainingen staan alleen op dit toestel en worden nergens naartoe gestuurd. De voorstellen zijn geen medisch advies.</p>
+    <section className="card"><h2>Gegevens</h2><p>Je trainingen staan alleen op dit toestel en worden nergens naartoe gestuurd. De voorstellen zijn geen medisch advies.</p>
       <button className="danger" onClick={clear}>Alles wissen</button></section></>
 }
