@@ -457,3 +457,27 @@ test('fotoknop staat standaard uit en een probleem melden bevat geen trainingen'
   await page.reload()
   await expect(page.getByRole('link', { name: /Toestel herkennen/ })).toHaveAttribute('target', '_blank')
 })
+
+test('rusttijd volgt de oefening, en een eigen keuze gaat voor', async ({ page }) => {
+  const rest = async (path: string, time: RegExp, weight: string | null = '40') => {
+    await page.goto(`/#/log/${path}`)
+    await log(page, weight, '8', '2')
+    await expect(page.getByRole('timer')).toHaveText(time)
+    await page.getByRole('button', { name: 'Stop', exact: true }).click()
+  }
+  await rest('squat', /^(3:00|2:5\d)$/)
+  await rest('lat-pulldown', /^(2:00|1:5\d)$/)
+  await rest('dumbbell-curl', /^1:(30|2\d)$/)
+  await page.goto('/#/log/lat-pulldown')
+  await page.getByRole('button', { name: 'Instellen', exact: true }).click()
+  await expect(page.getByLabel('Rusttijd voor deze oefening')).toContainText('Automatisch (2 min)')
+  await page.getByLabel('Rusttijd voor deze oefening').selectOption('45')
+  await page.getByRole('button', { name: 'Opslaan' }).click()
+  await rest('lat-pulldown', /^0:4\d$/)
+  // Een vaste tijd geldt overal, behalve waar je zelf iets koos.
+  await page.goto('/#/instellingen')
+  await page.getByRole('button', { name: '1 min', exact: true }).click()
+  await expect(page.getByText('Deze tijd geldt voor elke oefening.')).toBeVisible()
+  await rest('squat', /^(1:00|0:5\d)$/)
+  await rest('lat-pulldown', /^0:4\d$/)
+})

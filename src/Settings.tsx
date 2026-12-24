@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { db, exportCsv, exportJson, importJson, MUSCLES, wipe, type Data, type Prefs } from './db'
-import { fmt } from './stats'
+import { minutes } from './stats'
 import { Head, toast } from './ui'
 
 /** Geeft false als je het deelvenster annuleert. */
@@ -51,7 +51,8 @@ export function Settings({ data }: { data: Data }) {
       <button onClick={async () => deliver(`setje-${stamp()}.csv`, 'text/csv', await exportCsv())}>Exporteren naar Excel (CSV)</button>
       {kept === false && <p className="muted">Je browser belooft nog geen blijvende opslag. Zet de app op je beginscherm en maak af en toe een back-up.</p>}
     </section>
-    <section className="card"><h2>Rusttijd na een set</h2><div className="segment" role="group" aria-label="Rusttijd">{[60, 90, 120, 180].map(r => <button key={r} aria-pressed={prefs.rest === r} onClick={() => save({ rest: r })}>{fmt(r / 60)} min</button>)}</div>
+    <section className="card"><h2>Rusttijd na een set</h2><div className="segment" role="group" aria-label="Rusttijd">{[0, 60, 90, 120, 180].map(r => <button key={r} aria-pressed={prefs.rest === r} onClick={() => save({ rest: r })}>{r ? minutes(r) : 'Auto'}</button>)}</div>
+      <p>{prefs.rest ? 'Deze tijd geldt voor elke oefening.' : 'Zware oefeningen zoals squat krijgen 3 minuten, andere oefeningen met veel spieren 2 minuten, kleine zoals een biceps curl 1,5 minuut en oefeningen op tijd 1 minuut.'} Bij Instellen in een oefening kies je een eigen tijd.</p>
       <p className="muted">Het signaal klinkt alleen als de app open staat en je iPhone niet op stil staat. De app houdt je scherm aan tijdens de rust.</p></section>
     <section><h2>Weekdoel per spiergroep</h2><p className="muted">Zet een spier uit als je ze niet wilt trainen, bijvoorbeeld bij een blessure.</p>
       <ul className="list goals">{Object.entries(MUSCLES).map(([id, name]) => { const m = prefs.muscles[id], set = (x: Partial<typeof m>) => db.prefs.update('prefs', p => { Object.assign(p.muscles[id], x) })

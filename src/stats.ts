@@ -31,6 +31,7 @@ export const needsWork = (m: Muscle[]) =>
 export const why = (m: Muscle) => `${fmt(m.load)} van ${m.target} sets deze week, ${ago(m.days)}`
 export const ago = (d: number | null) => d === null ? 'nog niet getraind' : d === 0 ? 'vandaag getraind' : d === 1 ? 'gisteren getraind' : `${d} dagen geleden`
 export const fmt = (n: number) => n.toLocaleString('nl-BE', { maximumFractionDigits: 2 })
+export const minutes = (s: number) => s < 60 ? `${s} s` : `${fmt(s / 60)} min`
 export const setText = (s: { weight: number; reps: number; rir: number | null }, load: string) =>
   load === 'duration' ? `${s.weight ? fmt(s.weight) + ' kg × ' : ''}${s.reps} s`
     : `${load === 'bodyweight' && !s.weight ? '' : fmt(s.weight) + ' kg × '}${s.reps}${load === 'bodyweight' && !s.weight ? ' reps' : ''}${s.rir === null ? '' : `, RIR ${s.rir === 4 ? '4+' : s.rir}`}`

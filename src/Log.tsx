@@ -4,9 +4,9 @@ import models from './data/models.json'
 import { Uitleg } from './History'
 import { Search } from './Picker'
 import { activeWorkout, db, isLight, logSet, machineOf, MUSCLES, optionOf, sessionsOf, setPair, swapExercise, type Data, type Exercise, type Machine, type WSet } from './db'
-import { alternatives, nextExercise, warmups } from './plan'
+import { alternatives, autoRest, nextExercise, warmups } from './plan'
 import { advise, bestIndex, daysBetween, plates, strengthIndex, type Advice, type Rules, type Session, type SetData } from './scores'
-import { ago, fmt, setText } from './stats'
+import { ago, fmt, minutes, setText } from './stats'
 import { checkSet, go, jump, Head, Icon, NumField, parse, Rir, SetEditor, Sheet, show, Tile, toast, Toggle } from './ui'
 
 const lastText = (sets: SetData[], ex: Exercise) => ex.load === 'external' && sets.every(s => s.weight === sets[0].weight)
@@ -40,7 +40,7 @@ export function Log({ data, ex, wanted }: { data: Data; ex: Exercise; wanted?: s
       {last && <small>{ago(daysBetween(last.at, Date.now()))}: {lastText(last.sets.filter(s => !s.warmup), ex)}</small>}
     </div>
     {partner && <div className="tip card"><div className="two"><strong>Superset met {partner.name}</strong><span>Je wisselt na elke set en rust na de tweede.</span></div><button className="quiet" onClick={() => setPair(ex.id, null)}>Stoppen</button></div>}
-    <Form key={`${machine.id}-${today.length}-${today.at(-1)?.id}`} ex={ex} rules={rules} machine={machine} advice={advice} today={today} past={past} rest={option.rest ?? data.prefs.rest} light={light}
+    <Form key={`${machine.id}-${today.length}-${today.at(-1)?.id}`} ex={ex} rules={rules} machine={machine} advice={advice} today={today} past={past} rest={option.rest ?? (data.prefs.rest || autoRest(ex))} light={light}
       partner={partner && { id: partner.id, first: count(ex.id) + 1 > count(partner.id) }} />
     {!past.length && !today.length && <Uitleg ex={ex} />}
     {today.length > 0 && <section><h2>Gelogd</h2><ul className="list">{today.map((s, i) => <li key={s.id}><button onClick={() => setEdit(s)}><span className="tile done"><Icon name="check" /></span>
@@ -136,8 +136,8 @@ function MachineSheet({ data, ex, machine, onDone, onClose }: { data: Data; ex: 
   }
   return <Sheet title="Instellen" onClose={onClose}>
     {own && <label className="field">Naam van de oefening<input value={title} maxLength={80} onChange={e => setTitle(e.target.value)} /></label>}
-    <label className="field">Rusttijd voor deze oefening<select value={rest ?? ''} onChange={e => setRest(e.target.value ? Number(e.target.value) : null)}><option value="">Zoals altijd ({fmt(data.prefs.rest / 60)} min)</option>
-      {[30, 45, 60, 90, 120, 150, 180, 240, 300].map(r => <option key={r} value={r}>{r < 60 ? `${r} s` : `${fmt(r / 60)} min`}</option>)}</select></label>
+    <label className="field">Rusttijd voor deze oefening<select value={rest ?? ''} onChange={e => setRest(e.target.value ? Number(e.target.value) : null)}><option value="">{data.prefs.rest ? 'Zoals altijd' : 'Automatisch'} ({minutes(data.prefs.rest || autoRest(ex))})</option>
+      {[30, 45, 60, 90, 120, 150, 180, 240, 300].map(r => <option key={r} value={r}>{minutes(r)}</option>)}</select></label>
     <label className="field">Notitie bij de oefening<input value={memo} maxLength={200} placeholder="Bijvoorbeeld smalle greep" onChange={e => setMemo(e.target.value)} /></label>
     {ex.unit && <NumField label="Kleinste gewichtsstap (kg)" value={step} onChange={setStep} step={0.5} />}
     <label className="field">Stand van het toestel, zoals zithoogte<input value={note} maxLength={60} onChange={e => setNote(e.target.value)} /></label>

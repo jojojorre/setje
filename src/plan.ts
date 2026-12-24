@@ -14,6 +14,14 @@ export function nextExercise(plan: string[], done: Set<string>, current: string)
   return [...plan.slice(i + 1), ...plan.slice(0, Math.max(0, i))].find(id => id !== current && !done.has(id))
 }
 
+/** Seconden rust die bij de oefening passen: hoe zwaarder en hoe meer spieren, hoe langer. */
+export function autoRest(ex: Exercise): number {
+  if (ex.load === 'duration') return 60
+  const many = Object.keys(ex.muscles).length > 2
+  if (many && ex.load === 'external' && (ex.min <= 6 || ex.unit === 'kg met stang')) return 180
+  return many || (ex.min <= 8 && (ex.muscles.quadriceps === 1 || ex.muscles.bilspieren === 1)) ? 120 : 90
+}
+
 /** Oefeningen met dezelfde hoofdspier, de meest gelijkende eerst. */
 export function alternatives(ex: Exercise, all: Exercise[], used: Set<string>, count = 6): Exercise[] {
   const score = (e: Exercise) => {

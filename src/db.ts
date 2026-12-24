@@ -15,7 +15,7 @@ export interface WSet extends SetData { id: string; workoutId: string; exerciseI
 /** Het standaardtoestel heeft als id de oefening-id en een lege naam. */
 export interface Machine { id: string; exerciseId: string; name: string; step: number; note: string }
 export interface Cardio { id: string; at: number; type: string; minutes: number; km: number | null }
-export interface Prefs { id: 'prefs'; onboarded: boolean; rest: number; lastBackup: number; photo?: boolean; goal?: number; light?: { from: number; to: number }; muscles: Record<string, { on: boolean; target: number }> }
+export interface Prefs { id: 'prefs'; onboarded: boolean; /** 0 betekent automatisch per oefening. */ rest: number; lastBackup: number; photo?: boolean; goal?: number; light?: { from: number; to: number }; muscles: Record<string, { on: boolean; target: number }> }
 
 export const db = new Dexie('setje', { cache: 'disabled' }) as Dexie & {
   workouts: EntityTable<Workout, 'id'>
@@ -30,6 +30,8 @@ export const db = new Dexie('setje', { cache: 'disabled' }) as Dexie & {
 }
 db.version(1).stores({ workouts: 'id', sets: 'id, workoutId', machines: 'id', exercises: 'id', cardio: 'id', prefs: 'id' })
 db.version(2).stores({ routines: 'id', options: 'id', weights: 'id' })
+// Twee minuten was de standaard; wie daarop stond, gaat naar automatisch.
+db.version(3).stores({}).upgrade(t => t.table('prefs').toCollection().modify((p: Prefs) => { if (p.rest === 120) p.rest = 0 }))
 
 export const MUSCLES: Record<string, string> = {
   borst: 'Borst', lats: 'Lats', bovenrug: 'Bovenrug', 'schouder-voor': 'Schouder voor', 'schouder-zij': 'Schouder zij', 'schouder-achter': 'Schouder achter',
@@ -38,7 +40,7 @@ export const MUSCLES: Record<string, string> = {
 }
 const OFF = ['trapezius', 'onderrug', 'onderarmen', 'adductoren', 'abductoren', 'scheenbeen', 'nek']
 export const defaultPrefs = (target = 6): Prefs => ({
-  id: 'prefs', onboarded: false, rest: 120, lastBackup: 0, goal: 3,
+  id: 'prefs', onboarded: false, rest: 0, lastBackup: 0, goal: 3,
   muscles: Object.fromEntries(Object.keys(MUSCLES).map(m => [m, { on: !OFF.includes(m), target }])),
 })
 

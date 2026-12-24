@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import builtin from './data/exercises.json'
 import { defaultPrefs, type Exercise, type WSet } from './db'
 import uitleg from './data/uitleg.json'
-import { alternatives, bodyIndex, bodyKg, dayKey, hardWeeks, monthCells, monthKey, nextExercise, nextRoutine, nextStone, trainingDays, warmups, weekDays, weekStart, weekStreak, weekSummary } from './plan'
+import { alternatives, autoRest, bodyIndex, bodyKg, dayKey, hardWeeks, monthCells, monthKey, nextExercise, nextRoutine, nextStone, trainingDays, warmups, weekDays, weekStart, weekStreak, weekSummary } from './plan'
 import { EXAMPLES } from './examples'
 
 const all = builtin as unknown as Exercise[], byId = new Map(all.map(e => [e.id, e]))
@@ -92,4 +92,9 @@ test('mijlpalen en opwarmsets', () => {
 test('elke oefening heeft precies één uitleg', () => {
   const ids = uitleg.flatMap(u => u.ids)
   expect([...ids].sort()).toEqual(all.map(e => e.id).sort())
+})
+
+test('rusttijd past bij de soort oefening', () => {
+  for (const [id, s] of [['squat', 180], ['deadlift', 180], ['bench-press-bankdrukken', 180], ['leg-press', 120], ['lat-pulldown', 120], ['pull-up-optrekken', 120], ['assisted-pull-up', 120], ['hip-thrust', 120], ['dumbbell-curl', 90], ['leg-extension', 90], ['plank', 60]] as const)
+    expect(autoRest(byId.get(id)!), id).toBe(s)
 })
