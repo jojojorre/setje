@@ -4,8 +4,8 @@ import { activeWorkout, addSets, db, deleteWorkout, machineOf, sessionsOf, start
 import { bodyIndex, bodyKg, dayKey, usesBody } from './plan'
 import { Search } from './Picker'
 import { RoutineSheet } from './Routines'
-import { bestIndex } from './scores'
-import { fmt, setText } from './stats'
+import { bestIndex, type Session } from './scores'
+import { bestSet, fmt, setText } from './stats'
 import { checkSet, go, Head, Icon, NumField, parse, Rir, SetEditor, show, Sheet, Tile, toast } from './ui'
 
 const day = (t: number) => new Date(t).toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -44,11 +44,6 @@ function CardioCard({ c }: { c: Cardio }) {
   return <article className="card"><header><span className="tile"><Icon name="run" /></span><div className="two"><strong>{day(c.at)}</strong>
     <span>{c.type}, {fmt(c.minutes)} min{c.km !== null && `, ${fmt(c.km)} km`}</span></div>
     <button className="quiet" aria-label={`${c.type} verwijderen`} onClick={async () => { await db.cardio.delete(c.id); toast('Cardio verwijderd', () => db.cardio.add(c)) }}>Wissen</button></header></article>
-}
-
-export function bestSet(ex: Exercise, list: WSet[]) {
-  const work = list.filter(s => !s.warmup)
-  return work.length ? work.reduce((a, b) => (ex.load === 'assisted' ? b.weight < a.weight : b.weight > a.weight) || (b.weight === a.weight && b.reps > a.reps) ? b : a) : null
 }
 
 /** Een training van vroeger invullen, of sets toevoegen aan een bestaande training. */
@@ -91,6 +86,7 @@ function WorkoutCard({ data, w, sets, active }: { data: Data; w: Workout; sets: 
   const [open, setOpen] = useState(false), [note, setNote] = useState(false), [more, setMore] = useState(false), [keep, setKeep] = useState<Routine | null>(null), [edit, setEdit] = useState<WSet | null>(null)
   const groups = [...Map.groupBy(sets, s => s.exerciseId)].flatMap(([id, list]) => { const ex = data.byId.get(id); return ex ? [{ ex, list }] : [] })
   const remove = async () => {
+    if (!confirm('Deze training met al haar sets verwijderen?')) return
     await deleteWorkout(w.id)
     toast('Training verwijderd', () => db.transaction('rw', db.workouts, db.sets, async () => { await db.workouts.put(w); await db.sets.bulkPut(sets) }))
   }
@@ -113,20 +109,39 @@ function WorkoutCard({ data, w, sets, active }: { data: Data; w: Workout; sets: 
     {more && <PastSheet data={data} w={w} onClose={() => setMore(false)} />}{note && <NoteSheet w={w} onClose={() => setNote(false)} />}{keep && <RoutineSheet data={data} routine={keep} onClose={() => setKeep(null)} />}</article>
 }
 
+/** Punten en uitleg voor de grafiek van één oefening op één toestel. */
+export function chartOf(data: Data, ex: Exercise, machineId: string) {
+  // Bij optrekken en dips tilt je je eigen gewicht mee.
+  const body = usesBody(ex) && data.weights.length > 0
+  const strength = ex.load === 'external' || body
+  const value = (x: Session) => body ? bodyIndex(ex, x.sets, bodyKg(data.weights, x.at))
+    : strength ? bestIndex(ex, x.sets)
+    : Math.max(0, ...x.sets.filter(s => !s.warmup).map(s => s.reps)) || null
+  const points = sessionsOf(data.sets, machineId).flatMap(x => { const v = value(x); return v === null ? [] : [{ at: x.at, v }] })
+  const text = body ? 'Geschat maximum voor één keer, met je lichaamsgewicht meegeteld, in kg.'
+    : strength ? 'Geschat gewicht dat je één keer kunt heffen, in kg.'
+    : ex.load === 'duration' ? 'Langste set, in seconden.' : 'Meeste reps in één set.'
+  return { points, text, needsWeight: usesBody(ex) && !body }
+}
+
+/** Alle trainingen van één oefening, per toestel. */
 export function ExerciseHistory({ data, ex }: { data: Data; ex: Exercise }) {
   const ids = [...new Set(data.sets.filter(s => s.exerciseId === ex.id).map(s => s.machineId))]
-  const body = usesBody(ex) && data.weights.length > 0, strength = ex.load === 'external' || body
-  return <><Head title={ex.name} back />
-    <p className="muted">{body ? 'Geschat maximum voor één keer, met je lichaamsgewicht meegeteld, in kg.' : strength ? 'Geschat gewicht dat je één keer kunt heffen, in kg.' : ex.load === 'duration' ? 'Langste set, in seconden.' : 'Meeste reps in één set.'}{usesBody(ex) && !body && <> Vul bij <a href="#/lichaam">Lichaam</a> je gewicht in om je kracht te zien.</>}</p>
+  const { text, needsWeight } = chartOf(data, ex, ex.id)
+  return <>
+    <Head title={ex.name} back />
+    <p className="muted">{text}{needsWeight && <> Vul bij <a href="#/lichaam">Lichaam</a> je gewicht in om je kracht te zien.</>}</p>
     <Uitleg ex={ex} />
-    {!ids.length && <p>Nog geen sets gelogd.</p>}
-    {ids.map(id => {
-      const s = sessionsOf(data.sets, id)
-      const points = s.flatMap(x => { const v = body ? bodyIndex(ex, x.sets, bodyKg(data.weights, x.at)) : strength ? bestIndex(ex, x.sets) : Math.max(0, ...x.sets.filter(y => !y.warmup).map(y => y.reps)) || null; return v === null ? [] : [{ at: x.at, v }] })
-      return <section key={id}>{ids.length > 1 && <h2>{machineOf(data, ex, id).name || 'Standaard'}</h2>}<Chart points={points} />
-        <ul className="list">{[...s].reverse().map((x, i) => <li key={i}><div className="line"><div className="two"><strong>{day(x.at)}</strong><span>{x.sets.map(y => setText(y, ex.load) + (y.warmup ? ' (opwarmen)' : '')).join(' / ')}</span></div></div></li>)}</ul></section>
-    })}
-    <a className="button primary" href={`#/log/${ex.id}`}>Set loggen</a></>
+    {!ids.length && <p>Nog geen sets van deze oefening.</p>}
+    {ids.map(id => <section key={id}>
+      {ids.length > 1 && <h2>{machineOf(data, ex, id).name || 'Standaard'}</h2>}
+      <Chart points={chartOf(data, ex, id).points} />
+      <ul className="list">{sessionsOf(data.sets, id).reverse().map((x, i) => <li key={i}><div className="line"><div className="two">
+        <strong>{day(x.at)}</strong>
+        <span>{x.sets.map(s => setText(s, ex.load) + (s.warmup ? ' (opwarmen)' : '')).join(' / ')}</span></div></div></li>)}</ul>
+    </section>)}
+    <a className="button primary" href={`#/log/${ex.id}`}>Set loggen</a>
+  </>
 }
 
 export function Chart({ points, what = 'trainingen', digits = 0 }: { points: { at: number; v: number }[]; what?: string; digits?: number }) {

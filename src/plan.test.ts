@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import builtin from './data/exercises.json'
 import { defaultPrefs, type Exercise, type WSet } from './db'
+import { recordsOf } from './stats'
 import uitleg from './data/uitleg.json'
 import { alternatives, autoRest, bodyIndex, bodyKg, dayKey, hardWeeks, monthCells, monthKey, nextExercise, nextRoutine, nextStone, trainingDays, warmups, weekDays, weekStart, weekStreak, weekSummary } from './plan'
 import { EXAMPLES } from './examples'
@@ -97,4 +98,10 @@ test('elke oefening heeft precies één uitleg', () => {
 test('rusttijd past bij de soort oefening', () => {
   for (const [id, s] of [['squat', 180], ['deadlift', 180], ['bench-press-bankdrukken', 180], ['leg-press', 120], ['lat-pulldown', 120], ['pull-up-optrekken', 120], ['assisted-pull-up', 120], ['hip-thrust', 120], ['dumbbell-curl', 90], ['leg-extension', 90], ['plank', 60]] as const)
     expect(autoRest(byId.get(id)!), id).toBe(s)
+})
+
+test('records per toestel', () => {
+  const set = (at: number, exerciseId: string, weight: number, reps: number, warmup = false) => ({ id: `${at}`, at, exerciseId, machineId: exerciseId, workoutId: 'w', weight, reps, rir: 1, warmup, pain: false }) as WSet
+  const sets = [set(1, 'squat', 80, 8), set(2, 'squat', 82.5, 5), set(3, 'squat', 200, 5, true), set(4, 'assisted-pull-up', 30, 8), set(5, 'assisted-pull-up', 20, 8)]
+  expect(recordsOf({ sets, byId }).map(r => [r.id, r.set.at])).toEqual([['assisted-pull-up', 5], ['squat', 1]])
 })

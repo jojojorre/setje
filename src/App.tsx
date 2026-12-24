@@ -102,10 +102,11 @@ function RestTimer() {
   }, [visible, end])
   if (!visible) return null
   const set = (v: number) => { localStorage.setItem('rest', String(v)); setEnd(v) }
+  const change = (s: number) => { set(Math.max(Date.now(), end + s * 1000)); setTotal(Math.max(1, total + s)) }
   const left = Math.max(0, Math.ceil((end - now) / 1000))
   return <div className={left ? 'glass rest' : 'glass rest done'}><i style={{ transform: `scaleX(${Math.min(1, left / Math.max(1, total))})` }} />
     <strong role="timer">{left ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : 'Klaar voor je volgende set'}</strong>
-    {left > 0 && <button onClick={() => { set(end + 30_000); setTotal(total + 30) }}>+30 s</button>}
+    {left > 0 && <><button onClick={() => change(-30)}>−30 s</button><button onClick={() => change(30)}>+30 s</button></>}
     <button onClick={() => set(0)}>{left ? 'Stop' : 'Sluiten'}</button>
   </div>
 }

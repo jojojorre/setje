@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { db, goalOf, MUSCLES, type Data } from './db'
+import { db, goalOf, machineOf, MUSCLES, type Data } from './db'
+import { Chart, chartOf } from './History'
 import { dayKey, monthCells, monthKey, nextStone, trainingDays, weekCount, weekDays, weekStart, weekStreak, weekSummary } from './plan'
-import { fmt } from './stats'
-import { Head, Icon } from './ui'
+import { fmt, recordsOf, setText } from './stats'
+import { go, Head, Icon, Tile } from './ui'
 
 const times = (n: number) => `${n} ${n === 1 ? 'training' : 'trainingen'}`
 const DAYS = ['M', 'D', 'W', 'D', 'V', 'Z', 'Z']
@@ -43,7 +44,41 @@ export function Progress({ data }: { data: Data }) {
       <p className="muted">{all.length ? `Je trainde al ${all.length} ${all.length === 1 ? 'dag' : 'dagen'}. Nog ${stone - all.length} tot ${stone}.` : 'Je eerste training vult de eerste dag op je kalender.'}</p></section>
     <section className="card"><h2>Laatste zes maanden</h2><div className="bars" role="img" aria-label={months.map(x => `${x.f.toLocaleDateString('nl-BE', { month: 'long' })}: ${x.n}`).join(', ')}>
       {months.map(x => <div key={x.f.getTime()}><b>{x.n}</b><i style={{ height: `${x.n ? Math.max(6, 100 * x.n / top) : 2}%` }} className={x.f.getTime() === first.getTime() ? 'on' : ''} /><span>{x.f.toLocaleDateString('nl-BE', { month: 'short' }).replace('.', '')}</span></div>)}</div></section>
-    {data.sets.length > 0 && <Week data={data} />}</>
+    {data.sets.length > 0 && <><Week data={data} /><ExerciseChart data={data} /><Records data={data} /></>}</>
+}
+
+/** Grafiek van de oefening die je kiest; de laatst gedane staat klaar. */
+function ExerciseChart({ data }: { data: Data }) {
+  const done = [...new Set(data.sets.map(s => s.exerciseId).reverse())].flatMap(id => data.byId.get(id) ?? [])
+  const [pick, setPick] = useState('')
+  const ex = data.byId.get(pick) ?? done[0]
+  if (!ex) return null
+  // Elk toestel heeft eigen gewichten, dus tonen we het laatst gebruikte toestel.
+  const machine = data.sets.findLast(s => s.exerciseId === ex.id)?.machineId ?? ex.id
+  const { points, text } = chartOf(data, ex, machine)
+  return <section><h2>Grafiek per oefening</h2>
+    <label className="field">Oefening
+      <select value={ex.id} onChange={e => setPick(e.target.value)}>{done.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}</select></label>
+    <Chart points={points} />
+    <p className="muted">{text}</p>
+    <button onClick={() => go(`oefening/${ex.id}`)}>Alle trainingen van deze oefening</button>
+  </section>
+}
+
+/** Je sterkste set per oefening en toestel, nieuwste record eerst. */
+function Records({ data }: { data: Data }) {
+  const [all, setAll] = useState(false)
+  const records = recordsOf(data)
+  if (!records.length) return null
+  return <section>
+    <h2>Records</h2>
+    <p className="muted">Je sterkste set per oefening, op basis van gewicht, reps en reps over.</p>
+    <ul className="list">{records.slice(0, all ? undefined : 5).map(({ id, ex, set }) => <li key={id}><a href={`#/oefening/${ex.id}`}><Tile ex={ex} />
+      <div className="two"><strong>{ex.name}</strong>
+        <span>{setText({ ...set, rir: null }, ex.load)} · {new Date(set.at).toLocaleDateString('nl-BE', { day: 'numeric', month: 'short', year: 'numeric' })}{id !== ex.id && ` · ${machineOf(data, ex, id).name}`}</span></div>
+      <Icon name="next" /></a></li>)}</ul>
+    {records.length > 5 && <button onClick={() => setAll(!all)}>{all ? 'Minder records' : `Alle ${records.length} records`}</button>}
+  </section>
 }
 
 function Week({ data }: { data: Data }) {

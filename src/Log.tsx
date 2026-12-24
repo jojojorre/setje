@@ -9,8 +9,11 @@ import { advise, bestIndex, daysBetween, plates, strengthIndex, type Advice, typ
 import { ago, fmt, minutes, setText } from './stats'
 import { checkSet, go, jump, Head, Icon, NumField, parse, Rir, SetEditor, Sheet, show, Tile, toast, Toggle } from './ui'
 
-const lastText = (sets: SetData[], ex: Exercise) => ex.load === 'external' && sets.every(s => s.weight === sets[0].weight)
-  ? `${fmt(sets[0].weight)} kg × ${sets.map(s => s.reps).join(', ')}` : sets.map(s => setText({ ...s, rir: null }, ex.load)).join(' / ')
+/** Bijvoorbeeld "60 kg, 8 reps", "12 reps" of "40 seconden". */
+function lastTime(s: SetData, ex: Exercise) {
+  const weight = ex.load === 'external' || s.weight > 0 ? `${fmt(s.weight)} kg, ` : ''
+  return `${weight}${s.reps} ${ex.load === 'duration' ? 'seconden' : s.reps === 1 ? 'rep' : 'reps'}`
+}
 
 export function Log({ data, ex, wanted }: { data: Data; ex: Exercise; wanted?: string }) {
   const [id, setId] = useState(() => wanted ?? data.sets.findLast(s => s.exerciseId === ex.id)?.machineId ?? ex.id)
@@ -24,7 +27,9 @@ export function Log({ data, ex, wanted }: { data: Data; ex: Exercise; wanted?: s
   const advice: Advice = light && raw.weight !== null ? { ...raw, reps: raw.reps.slice(0, Math.ceil(raw.reps.length / 2)), reason: `Lichtere week: doe de helft van je sets. ${raw.reason}` } : raw
   const partner = data.byId.get(active?.pairs?.find(p => p.includes(ex.id))?.find(x => x !== ex.id) ?? '')
   const count = (id: string) => active ? data.sets.filter(s => s.workoutId === active.id && s.exerciseId === id && !s.warmup).length : 0
-  const last = past[past.length - 1]
+  // Wat je de vorige keer deed bij dezelfde set.
+  const last = past.findLast(p => p.sets.some(s => !s.warmup)), lastWork = last?.sets.filter(s => !s.warmup) ?? []
+  const previous = lastWork[Math.min(today.filter(s => !s.warmup).length, lastWork.length - 1)]
   const option = optionOf(data, ex.id)
   const next = active && data.byId.get(nextExercise(active.plan.filter(x => data.byId.has(x)), new Set(data.sets.filter(s => s.workoutId === active.id).map(s => s.exerciseId)), ex.id) ?? '')
   const others = data.machines.filter(m => m.exerciseId === ex.id && m.id !== ex.id)
@@ -34,10 +39,10 @@ export function Log({ data, ex, wanted }: { data: Data; ex: Exercise; wanted?: s
     {option.note && <p className="memo">{option.note}</p>}
     {others.length > 0 && <label className="field">Toestel<select value={machine.id} onChange={e => setId(e.target.value)}>
         <option value={ex.id}>Standaard</option>{others.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label>}
+    {last && previous && <p className="previous">Vorige keer: <b>{lastTime(previous, ex)}</b> <small>{ago(daysBetween(last.at, Date.now()))}</small></p>}
     <div className={`advice ${advice.kind}`}><b>{advice.kind === 'pain' ? 'Let op' : 'Voorstel'}</b>
       {advice.weight !== null && <strong>{ex.load === 'external' || advice.weight > 0 ? `${fmt(advice.weight)} kg × ` : ''}{advice.reps[Math.min(today.filter(s => !s.warmup).length, advice.reps.length - 1)]}{ex.load === 'duration' ? ' s' : ex.load === 'external' || advice.weight > 0 ? '' : ' reps'}</strong>}
       <span>{advice.reason}</span>
-      {last && <small>{ago(daysBetween(last.at, Date.now()))}: {lastText(last.sets.filter(s => !s.warmup), ex)}</small>}
     </div>
     {partner && <div className="tip card"><div className="two"><strong>Superset met {partner.name}</strong><span>Je wisselt na elke set en rust na de tweede.</span></div><button className="quiet" onClick={() => setPair(ex.id, null)}>Stoppen</button></div>}
     <Form key={`${machine.id}-${today.length}-${today.at(-1)?.id}`} ex={ex} rules={rules} machine={machine} advice={advice} today={today} past={past} rest={option.rest ?? (data.prefs.rest || autoRest(ex))} light={light}
@@ -93,7 +98,7 @@ function Form({ ex, rules, machine, advice, today, past, rest, light, partner }:
     void navigator.storage?.persist?.()
     if (!warmup && !partner?.first) startRest(rest)
     const now = strengthIndex(rules, set), best = bestIndex(rules, [...past.flatMap(s => s.sets), ...today])
-    toast(now !== null && past.length > 0 && best !== null && now > best ? `Nieuw record op ${ex.name}!` : 'Set bewaard')
+    toast(`${warmup ? 'Opwarmset' : `Set ${n + 1}`} opgeslagen${now !== null && past.length > 0 && best !== null && now > best ? '. Nieuw record!' : ''}`)
     if (!warmup && partner) jump(`log/${partner.id}`)
   }
   return <section className="form card" ref={box}>

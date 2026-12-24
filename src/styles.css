@@ -78,6 +78,7 @@ input[type=datetime-local]:not([type=checkbox]) { appearance: none; min-width: 0
 
 .advice { background: var(--tint); border-radius: 1.5rem; padding: .8rem 1rem; display: flex; flex-direction: column; gap: .1rem; font-size: .97rem; } .advice b { color: var(--blue); font-size: .85rem; }
 .advice strong { font-size: 1.75rem; line-height: 1.15; letter-spacing: -.03em; font-variant-numeric: tabular-nums; } .advice.pain, .advice.pain b { color: var(--red); }
+.previous { font-size: 1.05rem; } .previous small { white-space: nowrap; } .calc { display: grid; gap: .3rem; }
 .form { gap: .7rem; scroll-margin-bottom: calc(5.5rem + env(safe-area-inset-bottom)); } .head { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; } .head h2 { margin-right: auto; }
 .label { display: block; color: var(--soft); font-size: .88rem; margin-bottom: .3rem; }
 .numfield > div { display: grid; grid-template-columns: 4rem 1fr 4rem; background: var(--raise); border-radius: 1.2rem; }

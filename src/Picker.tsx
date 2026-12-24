@@ -20,8 +20,14 @@ export function Search({ data, label, skip, first = [], onPick }: { data: Data; 
 // Privépagina op claude.ai: zonder toegang kan niemand anders ze openen.
 const PHOTO = 'https://claude.ai/artifact/PQ8MchYKd9SQNS7193UMPn'
 
+/** Een gekozen oefening; brand is ingevuld bij een merktoestel. */
+interface Choice { ex: Exercise; name: string; brand?: string }
+
 export function Picker({ data, muscle }: { data: Data; muscle: string }) {
   const [q, setQ] = useState(''), [m, setM] = useState(muscle in MUSCLES ? muscle : ''), [own, setOwn] = useState(false)
+  // Na een foto bevestig je de gekozen oefening. sessionStorage onthoudt dat als iOS de app herlaadt.
+  const [photo, setPhoto] = useState(() => sessionStorage.getItem('foto') === '1'), [check, setCheck] = useState<Choice | null>(null)
+  const waitForPhoto = (on: boolean) => { sessionStorage.setItem('foto', on ? '1' : '0'); setPhoto(on) }
   const words = clean(q).split(' ').filter(Boolean)
   const hit = (s: string) => { const c = clean(s); return words.every(w => c.includes(w)) }
   const lastOf = new Map(data.sets.filter(s => !s.warmup).map(s => [s.exerciseId, s])), used = new Set(data.sets.map(s => s.exerciseId))
@@ -40,19 +46,25 @@ export function Picker({ data, muscle }: { data: Data; muscle: string }) {
     if (!known) await db.machines.add({ id, exerciseId: ex.id, name: full, step: ex.step, note: '' }).catch(e => { if (e.name !== 'ConstraintError') throw e })
     go(`log/${ex.id}/${id}`)
   }
+  const open = (c: Choice) => { waitForPhoto(false); if (c.brand) void pickBrand(c.brand, c.name, c.ex); else go(`log/${c.ex.id}`) }
+  const choose = (c: Choice) => photo ? setCheck(c) : open(c)
   return <>
     <Head title="Oefeningen" back />
     <div className="searchbox"><Icon name="search" /><input type="search" className="search" placeholder="Zoek oefening of toestel" aria-label="Zoek een oefening" value={q} onChange={e => setQ(e.target.value)} /></div>
+    {photo && <div className="tip card"><div className="two"><strong>Welke naam gaf de foto?</strong><span>Zoek die hierboven op. Daarna bevestig je de oefening.</span></div><button className="quiet" onClick={() => waitForPhoto(false)}>Stoppen</button></div>}
     <div className="scroller filters" role="group" aria-label="Spiergroep">{[['', 'Alle'], ...Object.entries(MUSCLES)].map(([k, v]) => <button key={k} aria-pressed={m === k} ref={m === k ? toCenter : undefined} onClick={() => setM(k)}>{v}</button>)}</div>
     <ul className="list">{short.map(e => { const last = lastOf.get(e.id)
-      return <li key={e.id}><a href={`#/log/${e.id}`}><Tile ex={e} /><div className="two"><strong>{e.name}</strong>
+      return <li key={e.id}><a href={`#/log/${e.id}`} onClick={x => { x.preventDefault(); choose({ ex: e, name: e.name }) }}><Tile ex={e} /><div className="two"><strong>{e.name}</strong>
         <span>{e.tool} · {Object.entries(e.muscles).filter(([, f]) => f === 1).map(([k]) => MUSCLES[k]).join(', ')}{last && ` · ${setText({ ...last, rir: null }, e.load)}`}</span></div><Icon name="next" /></a></li> })}</ul>
     {brands.length > 0 && <><h2>Naam op het toestel</h2><ul className="list">{brands.map(x => <li key={x.brand + x.name + x.ex.id}>
-      <button onClick={() => pickBrand(x.brand, x.name, x.ex)}><Tile ex={x.ex} /><div className="two"><strong>{x.name}</strong><span>{x.brand} · {x.ex.name}</span></div><Icon name="next" /></button></li>)}</ul></>}
+      <button onClick={() => choose(x)}><Tile ex={x.ex} /><div className="two"><strong>{x.name}</strong><span>{x.brand} · {x.ex.name}</span></div><Icon name="next" /></button></li>)}</ul></>}
     {!short.length && !brands.length && <p>Niets gevonden. Probeer een ander woord of maak zelf een oefening.</p>}
     {!words.length && !m && <p className="muted">Dit is een korte lijst. Zoek of kies een spiergroep voor alle {data.exercises.length} oefeningen.</p>}
-    {data.prefs.photo && <a className="tip card" href={PHOTO} target="_blank" rel="noopener noreferrer"><div className="two"><strong>Toestel herkennen met een foto</strong><span>Opent Claude. Zoek daarna de naam hier op.</span></div><Icon name="next" /></a>}
+    {data.prefs.photo && !photo && <a className="tip card" href={PHOTO} target="_blank" rel="noopener noreferrer" onClick={() => waitForPhoto(true)}><div className="two"><strong>Toestel herkennen met een foto</strong><span>Opent Claude. Kom daarna terug en zoek de naam hier op.</span></div><Icon name="next" /></a>}
     <button onClick={() => setOwn(true)}>Eigen oefening maken</button>
+    {check && <Sheet title="Is dit jouw toestel?" onClose={() => setCheck(null)}><div className="line chosen"><Tile ex={check.ex} /><div className="two"><strong>{check.name}</strong><span>{check.brand ? `${check.brand} · ${check.ex.name}` : check.ex.tool}</span></div></div>
+      <p>Een foto kan zich vergissen. Vergelijk de naam met het toestel voor je.</p>
+      <button className="primary" onClick={() => open(check)}>Ja, dit is het</button><button onClick={() => setCheck(null)}>Nee, iets anders kiezen</button></Sheet>}
     {own && <OwnExercise name={q} onClose={() => setOwn(false)} />}
   </>
 }

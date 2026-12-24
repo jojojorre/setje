@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { goalOf, type Data, type Workout } from './db'
-import { bestSet, NoteSheet } from './History'
+import { NoteSheet } from './History'
 import { monthKey, trainingDays, weekSummary } from './plan'
 import { weekMessage } from './Progress'
-import { setText } from './stats'
+import { bestSet, setText } from './stats'
 import { go, Head, Icon, Tile } from './ui'
 
 /** Wat je net deed, met per oefening de beste set van nu en van de vorige keer. */

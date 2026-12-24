@@ -92,6 +92,8 @@ function Detail({ m, data, mode }: { m: Muscle; data: Data; mode: Mode }) {
   const groups = Map.groupBy(m.week, h => h.set.exerciseId)
   return <div className="detail">
     {!m.on ? <p>Deze spier telt niet mee. Je zet ze aan bij Instellingen.</p> : <p>{why(m)}.{m.load > 20 && ' Dat is meer dan 20 sets: neem voldoende rust.'}</p>}
+    {m.on && mode === 'training' && <div className="calc"><p><b>{m.load >= m.target ? 'Weekdoel gehaald: de score stopt bij 100.' : `${fmt(m.load)} ÷ ${m.target} × 100 = ${Math.round(m.training)}`}</b></p>
+      <p className="muted">Een set telt als 1 voor de hoofdspier en als een half voor een hulpspier. Opwarmsets tellen niet, en sets waarbij je nog 4 of meer reps kon ook niet.</p></div>}
     {mode === 'kracht' && m.strength === null && <p>Er zijn minstens drie trainingen met dezelfde gewichtsoefening nodig, waarvan één in de laatste zes weken.</p>}
     {[...groups].map(([id, hits]) => { const ex = data.byId.get(id)!
       return <p key={id}><strong>{ex.name}</strong>{hits[0].factor < 1 && ' (telt half)'}<br />{hits.map(h => setText(h.set, ex.load)).join(' / ')}</p> })}
