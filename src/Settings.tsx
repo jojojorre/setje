@@ -17,6 +17,16 @@ async function deliver(name: string, type: string, text: string) {
   return true
 }
 
+declare const __VERSION__: string
+/** Opent een bericht dat je zelf naar iemand stuurt; er staan geen trainingen in. */
+async function report() {
+  const text = `Probleem met Setje\n\nWat deed je, en wat ging er mis?\n\n\nVersie: ${__VERSION__}\nToestel: ${navigator.userAgent}\nScherm: ${innerWidth} x ${innerHeight}${matchMedia('(display-mode: standalone)').matches ? ', via beginscherm' : ', in de browser'}`
+  try {
+    if (navigator.share) await navigator.share({ text })
+    else { await navigator.clipboard.writeText(text); toast('Gekopieerd. Plak het in een bericht.') }
+  } catch (e) { if ((e as Error).name !== 'AbortError') toast('Delen lukte niet. Stuur een screenshot.') }
+}
+
 export function Settings({ data }: { data: Data }) {
   const { prefs } = data
   const file = useRef<HTMLInputElement>(null)
@@ -47,6 +57,10 @@ export function Settings({ data }: { data: Data }) {
       <ul className="list goals">{Object.entries(MUSCLES).map(([id, name]) => { const m = prefs.muscles[id], set = (x: Partial<typeof m>) => db.prefs.update('prefs', p => { Object.assign(p.muscles[id], x) })
         return <li key={id}><label className="toggle switch"><input type="checkbox" checked={m.on} onChange={e => set({ on: e.target.checked })} />{name}</label>
           <select aria-label={`Sets per week voor ${name}`} disabled={!m.on} value={m.target} onChange={e => set({ target: Number(e.target.value) })}>{[2, 4, 6, 8, 10, 12, 14, 16, 18, 20].map(n => <option key={n} value={n}>{n} sets</option>)}</select></li> })}</ul></section>
+    <section className="card"><h2>Probleem melden</h2><p>Dit opent een bericht met je versie en type telefoon. Je kiest zelf naar wie je het stuurt. Je trainingen zitten er niet in.</p>
+      <button onClick={report}>Probleem melden</button><p className="muted">Versie {__VERSION__}</p></section>
+    <section className="card"><label className="toggle switch"><input type="checkbox" checked={!!prefs.photo} onChange={e => save({ photo: e.target.checked })} />Toestel herkennen met een foto</label>
+      <p className="muted">Werkt alleen met het Claude-account van de maker van Setje.</p></section>
     <section className="card"><h2>Gegevens</h2><p>Je trainingen staan alleen op dit toestel en worden nergens naartoe gestuurd. De voorstellen zijn geen medisch advies.</p>
       <button className="danger" onClick={clear}>Alles wissen</button></section></>
 }

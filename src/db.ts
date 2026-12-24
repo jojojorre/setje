@@ -15,7 +15,7 @@ export interface WSet extends SetData { id: string; workoutId: string; exerciseI
 /** Het standaardtoestel heeft als id de oefening-id en een lege naam. */
 export interface Machine { id: string; exerciseId: string; name: string; step: number; note: string }
 export interface Cardio { id: string; at: number; type: string; minutes: number; km: number | null }
-export interface Prefs { id: 'prefs'; onboarded: boolean; rest: number; lastBackup: number; goal?: number; light?: { from: number; to: number }; muscles: Record<string, { on: boolean; target: number }> }
+export interface Prefs { id: 'prefs'; onboarded: boolean; rest: number; lastBackup: number; photo?: boolean; goal?: number; light?: { from: number; to: number }; muscles: Record<string, { on: boolean; target: number }> }
 
 export const db = new Dexie('setje', { cache: 'disabled' }) as Dexie & {
   workouts: EntityTable<Workout, 'id'>
@@ -153,7 +153,7 @@ const SHAPE: Record<(typeof TABLES)[number], Record<string, Check>> = {
   routines: { id: str, name: str, plan: ids, at: num },
   options: { id: str, rest: orNull(num), note: str },
   weights: { id: str, at: num, kg: num },
-  prefs: { id: v => v === 'prefs', onboarded: bool, rest: num, lastBackup: num, goal: maybe(v => Number.isInteger(v) && v >= 1 && v <= 7), light: maybe(v => num(v?.from) && num(v?.to)), muscles: v => rec(x => bool(x?.on) && x?.target > 0)(v) && Object.keys(MUSCLES).every(m => m in v) },
+  prefs: { id: v => v === 'prefs', onboarded: bool, rest: num, lastBackup: num, photo: maybe(bool), goal: maybe(v => Number.isInteger(v) && v >= 1 && v <= 7), light: maybe(v => num(v?.from) && num(v?.to)), muscles: v => rec(x => bool(x?.on) && x?.target > 0)(v) && Object.keys(MUSCLES).every(m => m in v) },
 }
 /** Voegt een back-up samen met wat er al staat. Bij één fout wordt niets gewijzigd. */
 export async function importJson(text: string) {

@@ -4,6 +4,7 @@ import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   base: './',
+  define: { __VERSION__: JSON.stringify(new Date().toISOString().slice(0, 16).replace('T', ' ')) },
   plugins: [react(), VitePWA({
     registerType: 'prompt',
     workbox: { globPatterns: ['**/*.{js,css,html,png,svg,webp}'] },
