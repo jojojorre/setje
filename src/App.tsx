@@ -1,0 +1,96 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useEffect, useRef, useState } from 'react'
+import { useRegisterSW } from 'virtual:pwa-register/react'
+import { Body } from './Body'
+import { loadAll } from './db'
+import { ExerciseHistory, History } from './History'
+import { Log } from './Log'
+import { Picker } from './Picker'
+import { Settings } from './Settings'
+import { Today, Welcome } from './Today'
+import { Toast } from './ui'
+
+const TABS = [['', 'Vandaag'], ['lichaam', 'Lichaam'], ['geschiedenis', 'Geschiedenis'], ['instellingen', 'Instellingen']] as const
+const read = () => location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent)
+
+export function App() {
+  const [route, setRoute] = useState(read)
+  useEffect(() => {
+    const on = () => { setRoute(read()); scrollTo(0, 0) }
+    addEventListener('hashchange', on)
+    return () => removeEventListener('hashchange', on)
+  }, [])
+  const data = useLiveQuery(loadAll)
+  const { needRefresh: [fresh], updateServiceWorker } = useRegisterSW()
+  if (!data) return <main className="screen"><p className="muted">Laden…</p></main>
+  if (!data.prefs.onboarded) return <Welcome prefs={data.prefs} />
+
+  const [page, a, b] = route
+  const ex = a ? data.byId.get(a) : undefined
+  return <>
+    {fresh && <div className="banner"><span>Er is een nieuwe versie.</span><button onClick={() => updateServiceWorker(true)}>Bijwerken</button></div>}
+    <main className="screen">
+      {page === 'kies' ? <Picker data={data} muscle={a ?? ''} />
+        : page === 'log' && ex ? <Log key={ex.id} data={data} ex={ex} wanted={b} />
+        : page === 'oefening' && ex ? <ExerciseHistory data={data} ex={ex} />
+        : page === 'lichaam' ? <Body data={data} />
+        : page === 'geschiedenis' ? <History data={data} />
+        : page === 'instellingen' ? <Settings data={data} />
+        : <Today data={data} />}
+    </main>
+    <Toast />
+    <footer>
+      <RestTimer />
+      <nav aria-label="Schermen">{TABS.map(([p, name]) => <a key={p} href={`#/${p}`} aria-current={page === p ? 'page' : undefined}>{name}</a>)}</nav>
+    </footer>
+  </>
+}
+
+let audio: AudioContext | undefined
+/** iOS laat geluid alleen toe na een tik, daarom wordt het hier al klaargezet. */
+export function startRest(seconds: number) {
+  try { audio ??= new AudioContext(); void audio.resume() } catch { /* zonder geluid verder */ }
+  localStorage.setItem('rest', String(Date.now() + seconds * 1000))
+  dispatchEvent(new Event('rest'))
+}
+function beep() {
+  navigator.vibrate?.([200, 100, 200])
+  if (audio?.state !== 'running') return
+  for (const t of [0, .25, .5]) {
+    const o = audio.createOscillator(), g = audio.createGain()
+    o.frequency.value = 880; g.gain.value = .25
+    o.connect(g).connect(audio.destination)
+    o.start(audio.currentTime + t); o.stop(audio.currentTime + t + .15)
+  }
+}
+function RestTimer() {
+  const [end, setEnd] = useState(() => Number(localStorage.getItem('rest')))
+  const [now, setNow] = useState(Date.now)
+  const rang = useRef(0)
+  useEffect(() => {
+    const on = () => { setEnd(Number(localStorage.getItem('rest'))); setNow(Date.now()) }
+    addEventListener('rest', on)
+    return () => removeEventListener('rest', on)
+  }, [])
+  const visible = end > 0 && now < end + 60_000
+  useEffect(() => {
+    if (!visible) return
+    // Bewaart het eindtijdstip, dus de tijd klopt ook nadat iOS de app pauzeerde.
+    const id = setInterval(() => {
+      const t = Date.now()
+      setNow(t)
+      if (t >= end && rang.current !== end) { rang.current = end; if (t < end + 3000) beep() }
+    }, 250)
+    let lock: WakeLockSentinel | undefined, gone = false
+    navigator.wakeLock?.request('screen').then(l => { if (gone) void l.release(); else lock = l }).catch(() => {})
+    return () => { clearInterval(id); gone = true; void lock?.release() }
+  }, [visible, end])
+  if (!visible) return null
+  const set = (v: number) => { localStorage.setItem('rest', String(v)); setEnd(v) }
+  const left = Math.max(0, Math.ceil((end - now) / 1000))
+  return <div className={left ? 'rest' : 'rest done'}>
+    <strong role="timer">{left ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : 'Klaar voor je volgende set'}</strong>
+    {left > 0 && <button onClick={() => set(end + 30_000)}>+30 s</button>}
+    <button onClick={() => set(0)}>{left ? 'Stop' : 'Sluiten'}</button>
+  </div>
+}

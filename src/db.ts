@@ -1,0 +1,135 @@
+import Dexie, { type EntityTable } from 'dexie'
+import builtin from './data/exercises.json'
+import type { Rules, Session, SetData } from './scores'
+
+export interface Exercise extends Rules { id: string; name: string; tool: string; unit: string; muscles: Record<string, number>; start: boolean }
+export interface Workout { id: string; startedAt: number; endedAt: number | null; plan: string[] }
+export interface WSet extends SetData { id: string; workoutId: string; exerciseId: string; machineId: string; at: number }
+/** Het standaardtoestel heeft als id de oefening-id en een lege naam. */
+export interface Machine { id: string; exerciseId: string; name: string; step: number; note: string }
+export interface Cardio { id: string; at: number; type: string; minutes: number; km: number | null }
+export interface Prefs { id: 'prefs'; onboarded: boolean; rest: number; lastBackup: number; muscles: Record<string, { on: boolean; target: number }> }
+
+export const db = new Dexie('setje') as Dexie & {
+  workouts: EntityTable<Workout, 'id'>
+  sets: EntityTable<WSet, 'id'>
+  machines: EntityTable<Machine, 'id'>
+  exercises: EntityTable<Exercise, 'id'>
+  cardio: EntityTable<Cardio, 'id'>
+  prefs: EntityTable<Prefs, 'id'>
+}
+db.version(1).stores({ workouts: 'id', sets: 'id, workoutId', machines: 'id', exercises: 'id', cardio: 'id', prefs: 'id' })
+
+export const MUSCLES: Record<string, string> = {
+  borst: 'Borst', lats: 'Lats', bovenrug: 'Bovenrug', 'schouder-voor': 'Schouder voor', 'schouder-zij': 'Schouder zij', 'schouder-achter': 'Schouder achter',
+  biceps: 'Biceps', triceps: 'Triceps', quadriceps: 'Quadriceps', hamstrings: 'Hamstrings', bilspieren: 'Bilspieren', kuiten: 'Kuiten', buikspieren: 'Buikspieren',
+  trapezius: 'Trapezius', onderrug: 'Onderrug', onderarmen: 'Onderarmen', adductoren: 'Adductoren', abductoren: 'Abductoren', scheenbeen: 'Scheenbeen', nek: 'Nek',
+}
+const OFF = ['trapezius', 'onderrug', 'onderarmen', 'adductoren', 'abductoren', 'scheenbeen', 'nek']
+export const defaultPrefs = (target = 6): Prefs => ({
+  id: 'prefs', onboarded: false, rest: 120, lastBackup: 0,
+  muscles: Object.fromEntries(Object.keys(MUSCLES).map(m => [m, { on: !OFF.includes(m), target }])),
+})
+
+export async function loadAll() {
+  const [workouts, sets, machines, own, cardio, prefs] = await Promise.all([
+    db.workouts.toArray(), db.sets.toArray(), db.machines.toArray(), db.exercises.toArray(), db.cardio.toArray(), db.prefs.get('prefs'),
+  ])
+  sets.sort((a, b) => a.at - b.at)
+  workouts.sort((a, b) => b.startedAt - a.startedAt)
+  const exercises = [...own, ...(builtin as unknown as Exercise[])]
+  return { workouts, sets, machines, own, cardio, prefs: prefs ?? defaultPrefs(), exercises, byId: new Map(exercises.map(e => [e.id, e])) }
+}
+export type Data = Awaited<ReturnType<typeof loadAll>>
+
+const IDLE = 4 * 3_600_000
+/** Een training die je vergat af te ronden, stopt na vier uur zonder set. */
+export function activeWorkout(workouts: Workout[], sets: WSet[], now = Date.now()) {
+  return workouts.find(w => w.endedAt === null && now - Math.max(w.startedAt, ...sets.filter(s => s.workoutId === w.id).map(s => s.at)) < IDLE)
+}
+
+async function currentWorkout(plan: string[] = []) {
+  const open = (await db.workouts.toArray()).filter(w => w.endedAt === null)
+  const sets = await db.sets.where('workoutId').anyOf(open.map(w => w.id)).toArray()
+  const active = activeWorkout(open, sets)
+  for (const w of open) if (w !== active) await closeWorkout(w)
+  if (active) return active
+  const w: Workout = { id: crypto.randomUUID(), startedAt: Date.now(), endedAt: null, plan }
+  await db.workouts.add(w)
+  return w
+}
+async function closeWorkout(w: Workout) {
+  const sets = await db.sets.where('workoutId').equals(w.id).toArray()
+  if (sets.length) await db.workouts.update(w.id, { endedAt: Math.max(...sets.map(s => s.at)) })
+  else await db.workouts.delete(w.id)
+}
+const tx = <T>(fn: () => Promise<T>) => db.transaction('rw', db.workouts, db.sets, fn)
+export const startWorkout = (plan: string[]) => tx(() => currentWorkout(plan))
+export const finishWorkout = (w: Workout) => tx(() => closeWorkout(w))
+export const logSet = (s: Omit<WSet, 'id' | 'workoutId' | 'at'>) => tx(async () => {
+  const w = await currentWorkout()
+  await db.sets.add({ ...s, id: crypto.randomUUID(), workoutId: w.id, at: Date.now() })
+})
+export const deleteWorkout = (id: string) => tx(async () => {
+  await db.sets.where('workoutId').equals(id).delete()
+  await db.workouts.delete(id)
+})
+
+/** Trainingen op één toestel, oudste eerst. */
+export function sessionsOf(sets: WSet[], machineId: string, skip?: string): Session[] {
+  const m = new Map<string, Session>()
+  for (const s of sets) if (s.machineId === machineId && s.workoutId !== skip) {
+    const x = m.get(s.workoutId) ?? { at: s.at, sets: [] }
+    x.at = s.at
+    x.sets.push(s)
+    m.set(s.workoutId, x)
+  }
+  return [...m.values()]
+}
+export const machineOf = (d: Data, ex: Exercise, id: string): Machine =>
+  d.machines.find(m => m.id === id) ?? { id: ex.id, exerciseId: ex.id, name: '', step: ex.step, note: '' }
+
+const TABLES = ['workouts', 'sets', 'machines', 'exercises', 'cardio', 'prefs'] as const
+export async function exportJson() {
+  const out: Record<string, unknown> = { app: 'setje', version: 1, at: new Date().toISOString() }
+  for (const t of TABLES) out[t] = await db.table(t).toArray()
+  return JSON.stringify(out)
+}
+
+type Check = (v: any) => boolean
+const str: Check = v => typeof v === 'string' && v.length < 500
+const num: Check = v => Number.isFinite(v) && v >= 0
+const bool: Check = v => typeof v === 'boolean'
+const orNull = (c: Check): Check => v => v === null || c(v)
+const rec = (c: Check): Check => v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.values(v).every(c)
+const SHAPE: Record<(typeof TABLES)[number], Record<string, Check>> = {
+  workouts: { id: str, startedAt: num, endedAt: orNull(num), plan: v => Array.isArray(v) && v.every(str) },
+  sets: { id: str, workoutId: str, exerciseId: str, machineId: str, at: num, weight: num, reps: num, rir: orNull(num), warmup: bool, pain: bool },
+  machines: { id: str, exerciseId: str, name: str, step: num, note: str },
+  exercises: { id: str, name: str, tool: str, unit: str, start: bool, load: v => ['external', 'assisted', 'bodyweight', 'duration'].includes(v), min: num, max: num, step: num, muscles: rec(num) },
+  cardio: { id: str, at: num, type: str, minutes: num, km: orNull(num) },
+  prefs: { id: v => v === 'prefs', onboarded: bool, rest: num, lastBackup: num, muscles: v => rec(x => bool(x?.on) && x?.target > 0)(v) && Object.keys(MUSCLES).every(m => m in v) },
+}
+/** Voegt een back-up samen met wat er al staat. Bij één fout wordt niets gewijzigd. */
+export async function importJson(text: string) {
+  const bad = () => new Error('Dit is geen geldig back-upbestand van Setje. Er is niets gewijzigd.')
+  let j: any
+  try { j = JSON.parse(text) } catch { throw bad() }
+  if (j?.app !== 'setje' || j.version !== 1) throw bad()
+  for (const t of TABLES)
+    if (!Array.isArray(j[t]) || !j[t].every((r: any) => r && typeof r === 'object' && Object.entries(SHAPE[t]).every(([k, ok]) => ok(r[k])))) throw bad()
+  await db.transaction('rw', TABLES.map(t => db.table(t)), async () => { for (const t of TABLES) await db.table(t).bulkPut(j[t]) })
+  return j.sets.length as number
+}
+export async function exportCsv() {
+  const d = await loadAll()
+  // Een aanhalingsteken vooraan voorkomt dat Excel een naam als formule uitvoert.
+  const q = (v: unknown) => { const s = String(v ?? ''); return `"${(/^[=+\-@]/.test(s) ? "'" + s : s).replaceAll('"', '""')}"` }
+  const n = (v: number) => String(v).replace('.', ',')
+  const rows = d.sets.map(s => {
+    const ex = d.byId.get(s.exerciseId), time = ex?.load === 'duration'
+    return [q(new Date(s.at).toLocaleString('nl-BE')), q(ex?.name ?? s.exerciseId), q(d.machines.find(m => m.id === s.machineId)?.name), n(s.weight), time ? '' : s.reps, time ? s.reps : '', s.rir === 4 ? '4+' : s.rir ?? '', s.warmup ? 'ja' : 'nee', s.pain ? 'ja' : 'nee'].join(';')
+  })
+  return '\ufeff' + ['datum;oefening;toestel;gewicht;reps;seconden;RIR;opwarmset;pijn', ...rows].join('\r\n')
+}
+export const wipe = () => db.transaction('rw', TABLES.map(t => db.table(t)), async () => { for (const t of TABLES) await db.table(t).clear() })
