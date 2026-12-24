@@ -42,12 +42,12 @@ export function weekSummary(d: Pick<Data, 'sets' | 'byId' | 'prefs'>, from: numb
     hard++
     for (const [m, f] of Object.entries(ex.muscles)) load[m] = (load[m] ?? 0) + f
   }
-  const records = new Set<Exercise>()
+  const records = new Set<Exercise>(), perMachine = Map.groupBy(d.sets, s => s.machineId)
   for (const id of new Set(sets.map(s => s.machineId))) {
     const ex = d.byId.get(sets.find(s => s.machineId === id)!.exerciseId)
     if (!ex) continue
     let best: number | null = null
-    for (const { at, sets: list } of sessionsOf(d.sets, id)) {
+    for (const { at, sets: list } of sessionsOf(perMachine.get(id)!, id)) {
       const b = bestIndex(ex, list)
       if (b === null) continue
       if (best !== null && b > best && at >= from && at < to) records.add(ex)
@@ -69,7 +69,8 @@ export function bodyIndex(ex: Exercise, sets: SetData[], kg: number | undefined)
   return bestIndex({ ...ex, load: 'external' }, sets.map(s => ({ ...s, weight: ex.load === 'assisted' ? kg - s.weight : kg + s.weight })))
 }
 
-export const dayKey = (t: number) => new Date(t).toLocaleDateString('sv')
+/** Zelfde als toLocaleDateString('sv'), maar veel sneller bij duizenden sets. */
+export const dayKey = (t: number) => { const d = new Date(t), p = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}` }
 /** Elke dag met minstens één set of cardio telt één keer. */
 export const trainingDays = (d: Pick<Data, 'sets' | 'cardio'>) => new Set([...d.sets, ...d.cardio].map(x => dayKey(x.at)))
 

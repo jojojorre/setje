@@ -17,7 +17,7 @@ export interface Machine { id: string; exerciseId: string; name: string; step: n
 export interface Cardio { id: string; at: number; type: string; minutes: number; km: number | null }
 export interface Prefs { id: 'prefs'; onboarded: boolean; rest: number; lastBackup: number; goal?: number; light?: { from: number; to: number }; muscles: Record<string, { on: boolean; target: number }> }
 
-export const db = new Dexie('setje') as Dexie & {
+export const db = new Dexie('setje', { cache: 'disabled' }) as Dexie & {
   workouts: EntityTable<Workout, 'id'>
   sets: EntityTable<WSet, 'id'>
   machines: EntityTable<Machine, 'id'>
@@ -86,7 +86,7 @@ export const startWorkout = (plan: string[], routineId?: string) => tx(() => cur
 export const swapExercise = (w: Workout, from: string, to: string) => tx(async () => {
   const done = await db.sets.where('workoutId').equals(w.id).filter(s => s.exerciseId === from).count()
   const plan = w.plan.filter(id => id !== to), i = plan.indexOf(from)
-  await db.workouts.update(w.id, { plan: i < 0 ? [...plan, to] : plan.toSpliced(i + (done ? 1 : 0), done ? 0 : 1, to) })
+  await db.workouts.update(w.id, { pairs: (w.pairs ?? []).filter(p => !p.includes(to)).map(([a, b]) => [a === from ? to : a, b === from ? to : b]), plan: i < 0 ? [...plan, to] : plan.toSpliced(i + (done ? 1 : 0), done ? 0 : 1, to) })
 })
 export const finishWorkout = (w: Workout) => tx(() => closeWorkout(w))
 export const logSet = (s: Omit<WSet, 'id' | 'workoutId' | 'at'>) => tx(async () => {

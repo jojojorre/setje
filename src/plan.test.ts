@@ -58,6 +58,9 @@ test('lichaamsgewicht telt mee bij optrekken en hulp gaat eraf', () => {
 
 const at = (m: number, d: number, h = 18) => new Date(2026, m - 1, d, h).getTime()
 const daysOf = (...t: number[]) => new Set(t.map(dayKey))
+test('snelle datum is gelijk aan die van de browser', () => {
+  for (let t = at(1, 1, 0); t < at(12, 31); t += 7 * 3_600_000 + 1) expect(dayKey(t)).toBe(new Date(t).toLocaleDateString('sv'))
+})
 test('dagen tellen één keer, ook met cardio', () => {
   const d = trainingDays({ sets: [{ at: at(12, 1) }, { at: at(12, 1, 19) }] as WSet[], cardio: [{ at: at(12, 1, 8) }, { at: at(12, 3) }] as never })
   expect([...d]).toEqual(['2026-12-01', '2026-12-03'])

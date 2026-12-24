@@ -324,6 +324,19 @@ test('superset wisselt na elke set en rust pas na de tweede', async ({ page }) =
   await expect(page.getByRole('timer')).toBeVisible()
   await page.getByRole('button', { name: 'Stoppen' }).first().click()
   await expect(page.getByText(/^Superset met/)).toHaveCount(0)
+
+  // Een vervangen toestel blijft deel van de superset.
+  await page.goto('/#/log/leg-extension')
+  await page.getByRole('button', { name: 'Superset' }).click()
+  await page.getByLabel('Tweede oefening').fill('plank')
+  await page.getByRole('dialog').getByRole('button', { name: /^Plank/ }).click()
+  await page.getByRole('button', { name: 'Toestel bezet?' }).click()
+  const other = page.getByRole('dialog').locator('li strong').first(), name = await other.innerText()
+  await other.click()
+  await expect(page.getByRole('heading', { name })).toBeVisible()
+  await expect(page.getByText('Superset met Plank')).toBeVisible()
+  await page.goto('/#/log/plank')
+  await expect(page.getByText(`Superset met ${name}`)).toBeVisible()
 })
 
 test('lichtere week halveert de sets en stopt weer', async ({ page }) => {

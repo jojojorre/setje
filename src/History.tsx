@@ -28,8 +28,9 @@ export function NoteSheet({ w, onClose }: { w: Workout; onClose: () => void }) {
 export function Feed({ data, months }: { data: Data; months?: boolean }) {
   const [limit, setLimit] = useState(months ? 30 : 3)
   const active = activeWorkout(data.workouts, data.sets)
+  const perWorkout = Map.groupBy(data.sets, s => s.workoutId)
   const items = [
-    ...data.workouts.map(w => ({ at: w.startedAt, w, sets: data.sets.filter(s => s.workoutId === w.id), c: null })).filter(x => x.sets.length && (months || x.w !== active)),
+    ...data.workouts.map(w => ({ at: w.startedAt, w, sets: perWorkout.get(w.id) ?? [], c: null })).filter(x => x.sets.length && (months || x.w !== active)),
     ...data.cardio.map(c => ({ at: c.at, w: null, sets: [], c })),
   ].sort((a, b) => b.at - a.at)
   if (!items.length) return <div className="empty card"><span className="tile"><Icon name="history" /></span><h2>Nog geen trainingen</h2><p>Je trainingen verschijnen hier zodra je je eerste set logt.</p></div>

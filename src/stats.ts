@@ -8,10 +8,10 @@ export interface Muscle {
 
 export function muscleStats(d: Data, now = Date.now()): Muscle[] {
   const strength = new Map<string, { score: number; factor: number }[]>()
-  for (const id of new Set(d.sets.map(s => s.machineId))) {
-    const ex = d.byId.get(d.sets.find(s => s.machineId === id)!.exerciseId)
+  for (const [id, list] of Map.groupBy(d.sets, s => s.machineId)) {
+    const ex = d.byId.get(list[0].exerciseId)
     if (!ex) continue
-    const score = strengthScore({ ...ex, step: machineOf(d, ex, id).step }, sessionsOf(d.sets, id), now)
+    const score = strengthScore({ ...ex, step: machineOf(d, ex, id).step }, sessionsOf(list, id), now)
     if (score !== null) for (const [m, factor] of Object.entries(ex.muscles)) strength.set(m, [...(strength.get(m) ?? []), { score, factor }])
   }
   const hard = d.sets.flatMap(set => { const ex = d.byId.get(set.exerciseId); return ex && isHardSet(ex.load, set) ? [{ set, ex }] : [] })
