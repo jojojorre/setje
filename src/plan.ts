@@ -68,3 +68,46 @@ export function bodyIndex(ex: Exercise, sets: SetData[], kg: number | undefined)
   if (kg === undefined) return null
   return bestIndex({ ...ex, load: 'external' }, sets.map(s => ({ ...s, weight: ex.load === 'assisted' ? kg - s.weight : kg + s.weight })))
 }
+
+export const dayKey = (t: number) => new Date(t).toLocaleDateString('sv')
+/** Elke dag met minstens één set of cardio telt één keer. */
+export const trainingDays = (d: Pick<Data, 'sets' | 'cardio'>) => new Set([...d.sets, ...d.cardio].map(x => dayKey(x.at)))
+
+/** De zeven dagen van een week, maandag eerst. */
+export function weekDays(now: number, offset = 0): string[] {
+  const d = new Date(weekStart(now, offset))
+  return Array.from({ length: 7 }, (_, i) => dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() + i, 12).getTime()))
+}
+export const weekCount = (days: Set<string>, now: number, offset = 0) => weekDays(now, offset).filter(k => days.has(k)).length
+
+/** Weken op rij waarin je je doel haalde. De lopende week telt mee zodra het doel gehaald is, en breekt de reeks nooit. */
+export function weekStreak(days: Set<string>, goal: number, now: number): number {
+  let n = weekCount(days, now) >= goal ? 1 : 0
+  for (let o = -1; weekCount(days, now, o) >= goal; o--) n++
+  return n
+}
+/** Volle weken na elkaar met minstens twee trainingsdagen, sinds de vorige lichtere week. */
+export function hardWeeks(days: Set<string>, now: number, since = 0): number {
+  let n = 0
+  for (let o = -1; weekStart(now, o) >= since && weekCount(days, now, o) >= 2; o--) n++
+  return n
+}
+
+/** Dagen van een maand met lege vakjes vooraan, zodat maandag links staat. */
+export function monthCells(year: number, month: number): (string | null)[] {
+  const pad = (new Date(year, month, 1).getDay() + 6) % 7
+  return [...Array<null>(pad).fill(null), ...Array.from({ length: new Date(year, month + 1, 0).getDate() }, (_, i) => dayKey(new Date(year, month, i + 1, 12).getTime()))]
+}
+export const monthKey = (year: number, month: number) => dayKey(new Date(year, month, 1, 12).getTime()).slice(0, 7)
+
+const STONES = [1, 5, 10, 25, 50, 75, 100, 150, 200, 250, 300, 400, 500, 750, 1000]
+export const nextStone = (n: number) => STONES.find(s => s > n) ?? (Math.floor(n / 500) + 1) * 500
+
+/** Lichte sets die opbouwen naar het werkgewicht. */
+export function warmups(target: number, unit: string, step: number): { weight: number; reps: number }[] {
+  const bar = unit === 'kg met stang', s = step > 0 ? step : 2.5
+  if (bar ? target < 40 : target < 4 * s) return []
+  const at = (f: number) => Math.round(Math.floor((target * f) / s + 1e-9) * s * 100) / 100
+  const list = bar ? [{ weight: 20, reps: 10 }, { weight: at(.5), reps: 5 }, { weight: at(.75), reps: 3 }] : [{ weight: at(.5), reps: 8 }, { weight: at(.75), reps: 4 }]
+  return list.filter((x, i) => x.weight > (i ? list[i - 1].weight : 0) && x.weight < target)
+}

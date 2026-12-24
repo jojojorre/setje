@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
-import { activeWorkout, db, defaultPrefs, finishWorkout, type Data, type Prefs } from './db'
+import { activeWorkout, db, defaultPrefs, finishWorkout, isLight, type Data, type Prefs } from './db'
 import { Feed, NoteSheet } from './History'
 import { Start } from './Routines'
+import { hardWeeks, trainingDays } from './plan'
+import { WeekStrip } from './Progress'
 import { DAY } from './scores'
 import { muscleStats, needsWork, why, type Muscle } from './stats'
 import { go, Head, Icon, NumField, parse, Sheet, Tile, toast, type IconName } from './ui'
@@ -36,6 +38,9 @@ export function Today({ data }: { data: Data }) {
   const list = active ? [...new Set([...active.plan, ...now.map(s => s.exerciseId)])].filter(id => data.byId.has(id)) : []
   const muscles = muscleStats(data).filter(m => m.on).sort((a, b) => b.attention - a.attention), tip = needsWork(muscles)[0]
   const overdue = data.sets.length > 0 && Date.now() - Math.max(data.prefs.lastBackup, data.sets[0].at) > 14 * DAY
+  // Hoogstens één melding tegelijk, de belangrijkste eerst.
+  const light = isLight(data), weeks = hardWeeks(trainingDays(data), Date.now(), data.prefs.light?.to)
+  const setLight = (n: number) => db.prefs.put({ ...data.prefs, light: { from: Date.now(), to: Date.now() + n * DAY } })
   const ios = /iPhone|iPad/.test(navigator.userAgent) && !matchMedia('(display-mode: standalone)').matches
   return <>
     <Head title="Vandaag" over={new Date().toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' })} />
@@ -43,7 +48,7 @@ export function Today({ data }: { data: Data }) {
     {ios && <p className="note">Zet Setje eerst op je beginscherm: tik in Safari op Deel en dan op “Zet op beginscherm”. Log pas daarna, want Safari en het icoon bewaren je trainingen apart.</p>}
     <div className="scroller rings" role="group" aria-label="Weekdoel per spiergroep">{[...muscles].sort((a, b) => b.training - a.training).map(m => <Ring key={m.id} m={m} />)}</div>
     {active ? <section className="card live"><header><div className="two"><h2>Bezig met trainen</h2><Elapsed from={active.startedAt} /></div>
-        <button className="quiet" aria-label="Training afronden" onClick={async () => { await finishWorkout(active); toast(now.length ? 'Training bewaard' : 'Lege training gewist') }}>Afronden</button></header>
+        <button className="quiet" aria-label="Training afronden" onClick={async () => { await finishWorkout(active); if (now.length) go(`klaar/${active.id}`); else toast('Lege training gewist') }}>Afronden</button></header>
       <ul className="rows">{list.map(id => { const n = now.filter(s => s.exerciseId === id && !s.warmup).length, ex = data.byId.get(id)!
         return <li key={id}><a href={`#/log/${id}`}><Tile ex={ex} /><div className="two"><strong>{ex.name}</strong><span>{n ? `${n} ${n === 1 ? 'set' : 'sets'}` : 'nog te doen'}</span></div><Icon name="next" /></a></li> })}</ul>
       {active.note && <p className="memo">{active.note}</p>}
@@ -51,8 +56,11 @@ export function Today({ data }: { data: Data }) {
       <button className="quiet" onClick={() => setNote(true)}>{active.note ? 'Notitie aanpassen' : 'Notitie bij deze training'}</button></section>
       : <Start data={data} />}
     {note && active && <NoteSheet w={active} onClose={() => setNote(false)} />}
-    {data.sets.length > 0 && tip && <a className="tip card" href={`#/kies/${tip.id}`}><div className="two"><strong>{tip.name} kan aandacht gebruiken</strong><span>{why(tip)}</span></div><Icon name="next" /></a>}
-    {overdue && <a className="tip card" href="#/instellingen"><div className="two"><strong>Maak een back-up</strong><span>De vorige is meer dan twee weken oud.</span></div><Icon name="next" /></a>}
+    <WeekStrip data={data} />
+    {light ? <div className="tip card"><div className="two"><strong>Lichtere week</strong><span>Tot en met {new Date(data.prefs.light!.to).toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' })}: de helft van je sets.</span></div><button className="quiet" onClick={() => setLight(0)}>Stoppen</button></div>
+      : active ? null : weeks >= 6 ? <section className="card"><h2>Tijd voor een lichtere week?</h2><p>Je traint al {weeks} weken na elkaar. Met een week halve sets kan je lichaam bijkomen.</p><div className="duo"><button onClick={() => setLight(7)}>Lichtere week</button><button className="quiet" onClick={() => setLight(0)}>Niet nu</button></div></section>
+      : overdue ? <a className="tip card" href="#/instellingen"><div className="two"><strong>Maak een back-up</strong><span>De vorige is meer dan twee weken oud.</span></div><Icon name="next" /></a>
+      : data.sets.length > 0 && tip && <a className="tip card" href={`#/kies/${tip.id}`}><div className="two"><strong>{tip.name} kan aandacht gebruiken</strong><span>{why(tip)}</span></div><Icon name="next" /></a>}
     <div className="title"><h2>Je trainingen</h2><button className="quiet" onClick={() => setCardio(true)}>Cardio toevoegen</button></div>
     <Feed data={data} />
     {cardio && <CardioSheet onClose={() => setCardio(false)} />}

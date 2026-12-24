@@ -1,0 +1,642 @@
+[
+ {
+  "ids": [
+   "bench-press-bankdrukken",
+   "smith-bench-press",
+   "iso-lateral-bench-press",
+   "iso-lateral-horizontal-bench-press"
+  ],
+  "text": "Ga liggen met je voeten plat op de grond en trek je schouderbladen naar achter. Laat het gewicht gecontroleerd zakken tot net boven je borst en duw het weer omhoog. Houd je polsen recht boven je ellebogen."
+ },
+ {
+  "ids": [
+   "incline-bench-press",
+   "smith-incline-press",
+   "incline-dumbbell-press",
+   "iso-lateral-incline-press",
+   "iso-lateral-super-incline-press"
+  ],
+  "text": "Zit tegen een schuine leuning met je schouderbladen naar achter. Laat het gewicht zakken naar de bovenkant van je borst en duw het recht omhoog. Houd je onderrug rustig tegen de leuning."
+ },
+ {
+  "ids": [
+   "decline-bench-press",
+   "iso-lateral-decline-press"
+  ],
+  "text": "Zorg dat je benen of heupen vast zitten. Laat het gewicht zakken naar de onderkant van je borst en duw het gecontroleerd weer weg. Neem hulp bij het uitnemen als het zwaar is."
+ },
+ {
+  "ids": [
+   "dumbbell-bench-press",
+   "floor-press"
+  ],
+  "text": "Ga liggen met een gewicht boven je borst en je schouderbladen naar achter. Laat je ellebogen schuin naar beneden zakken, dus niet recht opzij. Duw weer omhoog zonder de gewichten tegen elkaar te slaan. Bij floor press stop je zodra je bovenarmen de grond raken."
+ },
+ {
+  "ids": [
+   "close-grip-bench-press"
+  ],
+  "text": "Pak de stang op schouderbreedte, niet smaller. Houd je ellebogen dicht bij je lichaam terwijl je de stang naar je borst laat zakken. Duw omhoog vanuit je triceps."
+ },
+ {
+  "ids": [
+   "chest-press",
+   "iso-lateral-wide-chest-press",
+   "chest-press-met-een-arm",
+   "cable-chest-press"
+  ],
+  "text": "Zet de handvatten op borsthoogte. Houd je schouderbladen tegen de leuning of naar achter en duw naar voren tot je armen bijna gestrekt zijn. Kom langzaam terug tot je borst licht rekt."
+ },
+ {
+  "ids": [
+   "push-up-opdrukken",
+   "decline-push-up"
+  ],
+  "text": "Zet je handen iets breder dan je schouders en houd je lichaam in één rechte lijn. Zak tot je borst bijna de grond raakt en duw jezelf terug. Te zwaar? Zet je handen op een bank."
+ },
+ {
+  "ids": [
+   "machine-chest-fly-pec-deck",
+   "super-fly"
+  ],
+  "text": "Zet de zitting zo dat je handen op borsthoogte zijn. Breng je armen met licht gebogen ellebogen naar elkaar toe. Keer langzaam terug en stop voordat je schouders naar voren trekken."
+ },
+ {
+  "ids": [
+   "dumbbell-fly",
+   "incline-dumbbell-fly"
+  ],
+  "text": "Houd de dumbbells boven je borst met licht gebogen ellebogen. Open je armen in een wijde boog tot je borst rekt en breng ze zo weer samen. Kies een licht gewicht, want de hefboom is groot."
+ },
+ {
+  "ids": [
+   "cable-chest-fly",
+   "cable-crossover-hoog-naar-laag",
+   "cable-crossover-laag-naar-hoog",
+   "incline-cable-fly"
+  ],
+  "text": "Sta of lig stevig in het midden met licht gebogen ellebogen. Breng je handen in een boog voor je lichaam samen. Laat de kabels langzaam terugkomen zonder je schouders naar voren te laten trekken."
+ },
+ {
+  "ids": [
+   "dumbbell-pullover",
+   "pullover-machine"
+  ],
+  "text": "Begin met je armen boven je hoofd en je ellebogen licht gebogen. Trek het gewicht in een boog naar voren tot boven of voor je borst. Houd je ribben laag en ga alleen zo ver terug als prettig is."
+ },
+ {
+  "ids": [
+   "dip",
+   "seated-dip-machine",
+   "assisted-dip"
+  ],
+  "text": "Begin met gestrekte armen en lage schouders. Zak tot je bovenarmen ongeveer evenwijdig met de grond zijn en duw jezelf weer omhoog. Stop hoger als je schouders pijn doen."
+ },
+ {
+  "ids": [
+   "bench-dip"
+  ],
+  "text": "Zet je handen naast je heupen op de rand van een bank. Zak recht naar beneden met je rug dicht bij de bank en duw weer omhoog. Buig je knieën om het lichter te maken."
+ },
+ {
+  "ids": [
+   "shoulder-press",
+   "jammer-press"
+  ],
+  "text": "Sta stevig met aangespannen buik en billen. Duw het gewicht vanaf je schouders omhoog tot je armen gestrekt zijn. Leun niet achterover om het gewicht omhoog te krijgen."
+ },
+ {
+  "ids": [
+   "dumbbell-shoulder-press",
+   "machine-shoulder-press",
+   "iso-lateral-shoulder-press",
+   "smith-shoulder-press"
+  ],
+  "text": "Zit met je rug tegen de leuning en houd het gewicht naast je hoofd of schouders. Duw omhoog tot je armen bijna gestrekt zijn. Zak gecontroleerd tot je handen ongeveer op oorhoogte zijn."
+ },
+ {
+  "ids": [
+   "arnold-press"
+  ],
+  "text": "Begin met de dumbbells voor je schouders en je handpalmen naar je toe. Draai je handpalmen naar voren terwijl je omhoog duwt. Draai op de terugweg rustig terug."
+ },
+ {
+  "ids": [
+   "dumbbell-lateral-raise",
+   "lateral-raise-machine",
+   "cable-lateral-raise"
+  ],
+  "text": "Houd je ellebogen licht gebogen en je schouders laag. Hef je armen opzij tot schouderhoogte en laat ze langzaam zakken. Gebruik geen zwaai: neem liever een lichter gewicht."
+ },
+ {
+  "ids": [
+   "dumbbell-front-raise",
+   "cable-front-raise"
+  ],
+  "text": "Sta stevig met een aangespannen buik. Hef het gewicht voor je tot schouderhoogte met bijna gestrekte armen. Laat het langzaam zakken zonder achterover te leunen."
+ },
+ {
+  "ids": [
+   "dumbbell-reverse-fly",
+   "reverse-fly-machine-rear-deltoid",
+   "cable-reverse-fly",
+   "band-pull-apart"
+  ],
+  "text": "Houd je armen licht gebogen en je nek ontspannen. Beweeg je armen naar buiten tot ze in lijn zijn met je schouders. Knijp kort samen achter je schouders en keer langzaam terug."
+ },
+ {
+  "ids": [
+   "face-pull"
+  ],
+  "text": "Zet de kabel op ooghoogte en gebruik een touw. Trek het touw naar je gezicht met je ellebogen hoog en je handen uit elkaar. Keer langzaam terug en houd je onderrug stil."
+ },
+ {
+  "ids": [
+   "barbell-upright-row",
+   "cable-upright-row",
+   "squat-high-pull"
+  ],
+  "text": "Pak het gewicht op schouderbreedte. Trek het dicht langs je lichaam omhoog met je ellebogen voorop, tot hoogstens borsthoogte. Stop lager als je schouders knellen."
+ },
+ {
+  "ids": [
+   "barbell-shrug",
+   "dumbbell-shrug",
+   "shrug-machine",
+   "cable-shrug"
+  ],
+  "text": "Houd het gewicht met gestrekte armen naast of voor je. Trek je schouders recht omhoog naar je oren, wacht even en laat ze langzaam zakken. Rol niet met je schouders."
+ },
+ {
+  "ids": [
+   "pull-up-optrekken",
+   "chin-up",
+   "assisted-pull-up"
+  ],
+  "text": "Hang met gestrekte armen aan de stang. Trek eerst je schouders naar beneden en daarna je borst naar de stang. Laat jezelf gecontroleerd zakken zonder te zwaaien."
+ },
+ {
+  "ids": [
+   "lat-pulldown",
+   "close-grip-lat-pulldown",
+   "underhand-lat-pulldown",
+   "iso-lateral-front-lat-pulldown",
+   "iso-lateral-wide-pulldown",
+   "lat-pulldown-met-een-arm"
+  ],
+  "text": "Klem je bovenbenen vast onder de rol en leun heel licht achterover. Trek het handvat naar de bovenkant van je borst en breng je ellebogen naar beneden. Laat het langzaam omhoog tot je armen gestrekt zijn."
+ },
+ {
+  "ids": [
+   "straight-arm-pulldown"
+  ],
+  "text": "Sta voor de kabel met een licht gebogen heup. Duw de stang met bijna gestrekte armen in een boog naar je bovenbenen. Laat langzaam terugkomen tot je de rek onder je oksels voelt."
+ },
+ {
+  "ids": [
+   "seated-cable-row",
+   "wide-grip-cable-row",
+   "cable-row-met-een-arm",
+   "iso-lateral-row",
+   "iso-lateral-low-row",
+   "iso-lateral-high-row",
+   "iso-lateral-d-y-row"
+  ],
+  "text": "Zit rechtop met een stevige romp. Trek het handvat naar je buik of ribben en breng je schouderbladen naar achter. Laat je armen langzaam strekken zonder met je bovenlichaam te zwaaien."
+ },
+ {
+  "ids": [
+   "bent-over-row",
+   "pendlay-row",
+   "t-bar-row"
+  ],
+  "text": "Buig vanuit je heupen met een rechte rug en licht gebogen knieën. Trek het gewicht naar je buik of onderste ribben. Laat het gecontroleerd zakken en houd je rug de hele tijd in dezelfde stand. Bij de Pendlay row begint elke rep op de grond."
+ },
+ {
+  "ids": [
+   "dumbbell-row"
+  ],
+  "text": "Steun met één hand op een bank en houd je rug recht. Trek de dumbbell naar je heup met je elleboog dicht bij je lichaam. Laat langzaam zakken zonder je romp te draaien."
+ },
+ {
+  "ids": [
+   "chest-supported-row"
+  ],
+  "text": "Lig met je borst op een schuine bank en laat je armen hangen. Trek je ellebogen naar achter tot je schouderbladen samenkomen. Houd je borst op de bank en laat langzaam zakken."
+ },
+ {
+  "ids": [
+   "inverted-row"
+  ],
+  "text": "Hang onder een stang of aan de handvatten met je lichaam in één rechte lijn. Trek je borst naar je handen en laat jezelf langzaam zakken. Zet je voeten dichterbij om het lichter te maken."
+ },
+ {
+  "ids": [
+   "deadlift",
+   "sumo-deadlift",
+   "rack-pull"
+  ],
+  "text": "Zet de stang boven het midden van je voeten en houd je rug recht. Span je buik aan en duw de vloer weg terwijl de stang dicht langs je benen blijft. Sta recht zonder achterover te leunen en zet de stang gecontroleerd neer."
+ },
+ {
+  "ids": [
+   "hex-bar-deadlift"
+  ],
+  "text": "Sta in het midden van de hex bar en pak de handvatten naast je. Houd je rug recht, span je buik aan en sta op door de vloer weg te duwen. Zak op dezelfde manier terug."
+ },
+ {
+  "ids": [
+   "romanian-deadlift",
+   "stiff-legged-deadlift",
+   "dumbbell-romanian-deadlift",
+   "romanian-deadlift-op-een-been"
+  ],
+  "text": "Sta rechtop met licht gebogen knieën. Duw je heupen naar achter en laat het gewicht dicht langs je benen zakken, met een rechte rug. Kom omhoog zodra je een duidelijke rek achter in je benen voelt."
+ },
+ {
+  "ids": [
+   "good-morning"
+  ],
+  "text": "Leg een lichte stang op je bovenrug. Duw je heupen naar achter met een rechte rug en licht gebogen knieën. Kom weer omhoog door je billen aan te spannen."
+ },
+ {
+  "ids": [
+   "squat",
+   "box-squat",
+   "smith-squat",
+   "super-squat-press"
+  ],
+  "text": "Zet je voeten op schouderbreedte en span je buik aan. Zak met je knieën in de richting van je tenen, zo diep als je rug neutraal blijft. Duw door je hele voet omhoog. Stel in een rek de veiligheidsstangen in."
+ },
+ {
+  "ids": [
+   "front-squat",
+   "goblet-squat",
+   "sumo-squat"
+  ],
+  "text": "Houd het gewicht dicht bij je lichaam en je borst omhoog. Zak recht naar beneden met je knieën in de richting van je tenen. Duw door je hele voet weer omhoog."
+ },
+ {
+  "ids": [
+   "bodyweight-squat"
+  ],
+  "text": "Sta op schouderbreedte met je tenen licht naar buiten. Zak alsof je op een stoel gaat zitten en houd je hielen op de grond. Kom omhoog door je hele voet in de grond te duwen."
+ },
+ {
+  "ids": [
+   "hack-squat",
+   "reverse-hack-squat",
+   "pendulum-squat",
+   "belt-squat"
+  ],
+  "text": "Zet je voeten stevig op de plaat en houd je romp tegen het kussen of rechtop. Zak gecontroleerd met je knieën in de richting van je tenen. Duw omhoog zonder je knieën hard op slot te zetten."
+ },
+ {
+  "ids": [
+   "leg-press",
+   "leg-press-met-een-been",
+   "leg-press-voeten-hoog"
+  ],
+  "text": "Zet je voet of voeten stevig op de plaat en houd je onderrug tegen de leuning. Laat de plaat zakken tot net voordat je billen loskomen. Duw terug zonder je knieën op slot te zetten."
+ },
+ {
+  "ids": [
+   "bulgarian-split-squat",
+   "smith-split-squat"
+  ],
+  "text": "Zet je achterste voet op een bank en je voorste voet ver genoeg naar voren. Zak recht naar beneden tot je voorste bovenbeen ongeveer horizontaal is. Duw omhoog door je voorste voet."
+ },
+ {
+  "ids": [
+   "walking-lunge",
+   "reverse-lunge"
+  ],
+  "text": "Zet een grote stap en zak tot je achterste knie bijna de grond raakt. Houd je bovenlichaam rechtop en je voorste voet plat. Duw jezelf omhoog door je voorste voet."
+ },
+ {
+  "ids": [
+   "step-up"
+  ],
+  "text": "Zet je hele voet op een stevige verhoging. Sta op met de kracht van dat been en duw je zo weinig mogelijk af met het andere. Stap gecontroleerd terug."
+ },
+ {
+  "ids": [
+   "leg-extension",
+   "leg-extension-met-een-been"
+  ],
+  "text": "Zet je knieën op de hoogte van het draaipunt en de rol net boven je voeten. Strek je benen, houd even vast en laat langzaam zakken. Houd je billen op de zitting."
+ },
+ {
+  "ids": [
+   "seated-leg-curl",
+   "lying-leg-curl",
+   "kneeling-leg-curl",
+   "iso-lateral-leg-curl"
+  ],
+  "text": "Zet je knieën op de hoogte van het draaipunt en de rol net boven je hielen. Buig je knieën zo ver mogelijk zonder je heupen op te tillen. Laat langzaam teruggaan."
+ },
+ {
+  "ids": [
+   "hip-thrust",
+   "hip-thrust-met-een-been-op-glute-drive"
+  ],
+  "text": "Leun met je bovenrug tegen een bank of kussen en leg het gewicht op je heupen. Duw je heupen omhoog tot je lichaam een rechte lijn vormt. Knijp je billen samen en zak gecontroleerd."
+ },
+ {
+  "ids": [
+   "glute-kickback-machine",
+   "cable-kickback"
+  ],
+  "text": "Houd je vast en span je buik aan. Duw je been naar achter tot je bil aanspant, zonder je onderrug hol te trekken. Kom langzaam terug."
+ },
+ {
+  "ids": [
+   "cable-pull-through"
+  ],
+  "text": "Sta met je rug naar een lage kabel en houd het touw tussen je benen. Duw je heupen naar achter met een rechte rug. Kom rechtop door je billen aan te spannen, niet door met je armen te trekken."
+ },
+ {
+  "ids": [
+   "hip-abduction",
+   "hip-abduction-staand",
+   "cable-hip-abduction"
+  ],
+  "text": "Zit of sta stevig met een aangespannen buik. Beweeg je been of benen naar buiten zonder met je romp te leunen. Kom langzaam terug."
+ },
+ {
+  "ids": [
+   "hip-adduction",
+   "cable-hip-adduction"
+  ],
+  "text": "Zit of sta stevig en kies een stand waarin de rek prettig voelt. Breng je been of benen naar binnen. Laat langzaam teruggaan en forceer de rek niet."
+ },
+ {
+  "ids": [
+   "machine-calf-raise",
+   "seated-calf-raise",
+   "staande-calf-raise",
+   "calf-raise-op-een-been"
+  ],
+  "text": "Zet de bal van je voet op de rand en laat je hiel zakken tot je kuit rekt. Duw jezelf zo hoog mogelijk op je tenen en houd even vast. Laat langzaam zakken, zonder te veren."
+ },
+ {
+  "ids": [
+   "calf-press-op-leg-press"
+  ],
+  "text": "Zet de bal van je voeten onderaan op de plaat en houd de veiligheidspal vast in zijn stand. Laat je hielen naar je toe komen en duw daarna met je tenen. Houd je knieën licht gebogen."
+ },
+ {
+  "ids": [
+   "tibia-raise"
+  ],
+  "text": "Zet je hielen stevig neer met het gewicht op je voorvoet. Trek je tenen zo ver mogelijk naar je scheenbeen. Laat ze langzaam zakken."
+ },
+ {
+  "ids": [
+   "reverse-hyper"
+  ],
+  "text": "Lig met je heupen op de rand van het kussen en houd je goed vast. Til je benen op door je billen aan te spannen, tot ze in lijn zijn met je romp. Laat ze zakken zonder te zwaaien."
+ },
+ {
+  "ids": [
+   "glute-ham-raise",
+   "assisted-nordic-curl"
+  ],
+  "text": "Zet je voeten goed vast en houd je heupen gestrekt. Laat je romp langzaam naar voren zakken met de kracht achter in je bovenbenen. Kom terug en gebruik hulp als dat nodig is."
+ },
+ {
+  "ids": [
+   "hyperextension",
+   "back-extension-machine"
+  ],
+  "text": "Zet het kussen zo dat je vrij kunt buigen in je heupen. Zak gecontroleerd en kom omhoog tot je lichaam recht is. Ga niet verder achterover dan recht."
+ },
+ {
+  "ids": [
+   "barbell-curl",
+   "dumbbell-curl",
+   "ez-bar-curl",
+   "cable-curl",
+   "biceps-curl-machine"
+  ],
+  "text": "Houd je ellebogen naast je lichaam of tegen het kussen. Buig je armen tot je biceps volledig aanspant en laat langzaam zakken. Zwaai niet met je rug."
+ },
+ {
+  "ids": [
+   "hammer-curl",
+   "rope-hammer-curl"
+  ],
+  "text": "Houd je handpalmen naar elkaar toe en je ellebogen naast je lichaam. Buig je armen zonder je polsen te draaien. Laat langzaam zakken."
+ },
+ {
+  "ids": [
+   "preacher-curl"
+  ],
+  "text": "Leg je bovenarmen volledig op het kussen. Buig je armen en laat het gewicht langzaam zakken tot je armen bijna gestrekt zijn. Laat het onderaan niet vallen."
+ },
+ {
+  "ids": [
+   "incline-dumbbell-curl",
+   "bayesian-curl"
+  ],
+  "text": "Begin met je bovenarmen iets achter je lichaam, zodat je biceps rekt. Buig je armen zonder je ellebogen naar voren te brengen. Laat langzaam zakken."
+ },
+ {
+  "ids": [
+   "concentration-curl"
+  ],
+  "text": "Zit en steun je elleboog tegen de binnenkant van je bovenbeen. Buig je arm tot je biceps aanspant. Laat langzaam zakken zonder je schouder te bewegen."
+ },
+ {
+  "ids": [
+   "zottman-curl"
+  ],
+  "text": "Buig je armen met je handpalmen omhoog. Draai bovenaan je handpalmen naar beneden en laat zo langzaam zakken. Kies een lichter gewicht dan bij een gewone curl."
+ },
+ {
+  "ids": [
+   "reverse-curl",
+   "reverse-cable-curl"
+  ],
+  "text": "Pak de stang met je handpalmen naar beneden. Buig je armen met je ellebogen naast je lichaam en houd je polsen recht. Laat langzaam zakken."
+ },
+ {
+  "ids": [
+   "tricep-pushdown",
+   "rope-pushdown",
+   "pushdown-met-een-arm"
+  ],
+  "text": "Houd je ellebogen stil naast je lichaam. Duw het handvat naar beneden tot je armen gestrekt zijn. Laat langzaam terugkomen tot net boven een rechte hoek."
+ },
+ {
+  "ids": [
+   "lying-tricep-extension",
+   "overhead-cable-extension",
+   "overhead-dumbbell-extension",
+   "triceps-extension-machine"
+  ],
+  "text": "Houd je bovenarmen stil en je ellebogen dicht bij elkaar. Buig je ellebogen tot je triceps rekt en strek ze weer. Neem een lichter gewicht als je ellebogen gevoelig zijn."
+ },
+ {
+  "ids": [
+   "dumbbell-kickback"
+  ],
+  "text": "Buig voorover met een rechte rug en je bovenarm langs je lichaam. Strek je elleboog naar achter en houd even vast. Beweeg alleen je onderarm."
+ },
+ {
+  "ids": [
+   "wrist-curl",
+   "reverse-wrist-curl"
+  ],
+  "text": "Leg je onderarmen op je benen of een bank met je polsen over de rand. Beweeg alleen je polsen op en neer. Gebruik een licht gewicht en ga rustig."
+ },
+ {
+  "ids": [
+   "gripper-knijpkracht"
+  ],
+  "text": "Zet het handvat zo dat je het goed kunt omsluiten. Knijp volledig dicht en houd even vast. Laat langzaam los."
+ },
+ {
+  "ids": [
+   "farmers-walk"
+  ],
+  "text": "Houd een zwaar gewicht in elke hand met je schouders laag. Wandel rechtop met korte, rustige passen. Zet de gewichten met een rechte rug neer."
+ },
+ {
+  "ids": [
+   "crunch",
+   "crunch-op-fitnessbal",
+   "reverse-crunch",
+   "crunch-machine",
+   "cable-crunch"
+  ],
+  "text": "Span je buik aan en rol je romp of bekken rustig op. Beweeg vanuit je buik en trek niet aan je nek. Keer langzaam terug."
+ },
+ {
+  "ids": [
+   "sit-up",
+   "decline-sit-up"
+  ],
+  "text": "Zet je voeten stevig neer en kruis je armen op je borst. Kom rustig omhoog vanuit je buik en zak wervel voor wervel terug. Trek niet aan je hoofd."
+ },
+ {
+  "ids": [
+   "hanging-leg-raise",
+   "knee-raise"
+  ],
+  "text": "Hang of steun met lage schouders. Trek je knieën of benen omhoog door je bekken te kantelen. Laat ze langzaam zakken zonder te zwaaien."
+ },
+ {
+  "ids": [
+   "oblique-crunch-machine",
+   "torso-rotation",
+   "combo-twist",
+   "cable-woodchop",
+   "russian-twist"
+  ],
+  "text": "Span je buik aan en houd je heupen zo stil mogelijk. Draai of buig rustig vanuit je romp en keer gecontroleerd terug. Kies een licht gewicht en ga niet voorbij wat prettig voelt."
+ },
+ {
+  "ids": [
+   "pallof-press"
+  ],
+  "text": "Sta zijwaarts naar de kabel en houd het handvat voor je borst. Duw je handen recht naar voren zonder je romp te laten draaien. Houd even vast en kom terug."
+ },
+ {
+  "ids": [
+   "plank",
+   "side-plank"
+  ],
+  "text": "Steun op je onderarm met je elleboog onder je schouder. Houd je lichaam in één rechte lijn en blijf ademen. Stop zodra je heupen zakken."
+ },
+ {
+  "ids": [
+   "ab-wheel-rollout"
+  ],
+  "text": "Begin op je knieën met een aangespannen buik en billen. Rol naar voren zover je onderrug niet hol trekt. Trek jezelf terug vanuit je buik."
+ },
+ {
+  "ids": [
+   "4-way-neck"
+  ],
+  "text": "Kies een heel licht gewicht en zit stabiel. Beweeg je hoofd langzaam tegen de weerstand in. Stop meteen bij pijn, tintelingen of duizeligheid."
+ },
+ {
+  "ids": [
+   "kettlebell-swing"
+  ],
+  "text": "Houd je rug recht en duw je heupen naar achter. Schiet je heupen krachtig naar voren zodat de kettlebell tot borsthoogte zwaait. Til niet met je armen."
+ },
+ {
+  "ids": [
+   "kettlebell-clean-and-press"
+  ],
+  "text": "Breng de kettlebell dicht langs je lichaam naar je schouder. Sta stevig en duw hem boven je hoofd tot je arm gestrekt is. Laat hem in twee rustige stappen zakken."
+ },
+ {
+  "ids": [
+   "medicine-ball-slam"
+  ],
+  "text": "Hef de bal boven je hoofd en span je buik aan. Gooi hem krachtig voor je voeten op de grond. Raap hem op met gebogen knieën en een rechte rug."
+ },
+ {
+  "ids": [
+   "mountain-climber"
+  ],
+  "text": "Begin in de bovenste stand van een push-up. Breng om de beurt een knie naar je borst. Houd je heupen laag en je schouders boven je handen."
+ },
+ {
+  "ids": [
+   "wall-sit"
+  ],
+  "text": "Leun met je rug tegen de muur en zak tot je knieën ongeveer een rechte hoek maken. Houd je hielen op de grond en blijf ademen. Kom omhoog zodra je rug loskomt."
+ },
+ {
+  "ids": [
+   "box-jump"
+  ],
+  "text": "Kies een stevige, haalbare hoogte. Spring met beide voeten en land zacht met gebogen knieën. Stap terug naar beneden in plaats van te springen."
+ },
+ {
+  "ids": [
+   "battle-ropes"
+  ],
+  "text": "Sta met licht gebogen knieën en een aangespannen buik. Maak snelle, gelijke golven met je armen. Houd je schouders laag en blijf ademen."
+ },
+ {
+  "ids": [
+   "sled-push"
+  ],
+  "text": "Zet je handen op de palen en leun naar voren met een rechte rug. Duw met korte, krachtige passen. Houd je armen stevig en kijk naar de grond voor je."
+ },
+ {
+  "ids": [
+   "trx-chest-press"
+  ],
+  "text": "Leun naar voren in de handvatten met je lichaam in één rechte lijn. Zak tot je handen naast je borst zijn en duw terug. Sta rechter om het lichter te maken."
+ },
+ {
+  "ids": [
+   "trx-y-fly"
+  ],
+  "text": "Leun achterover met gestrekte armen voor je. Trek je armen schuin omhoog tot een Y en houd je lichaam recht. Zet een stap naar achter om het lichter te maken."
+ },
+ {
+  "ids": [
+   "trx-hamstring-curl"
+  ],
+  "text": "Lig op je rug met je hielen in de lussen en til je heupen op. Trek je hielen naar je billen en strek je benen langzaam. Houd je heupen hoog."
+ },
+ {
+  "ids": [
+   "trx-pike"
+  ],
+  "text": "Begin in de stand van een push-up met je voeten in de lussen. Til je heupen op met bijna gestrekte benen. Zak langzaam terug zonder je onderrug hol te trekken."
+ },
+ {
+  "ids": [
+   "handstand-hold"
+  ],
+  "text": "Zet je handen op schouderbreedte en gebruik een muur als steun. Duw je schouders omhoog en span je buik en billen aan. Kom rustig naar beneden voordat je moe wordt."
+ }
+]

@@ -8,6 +8,15 @@ export const clean = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\
 const LOADS = { external: 'Gewicht en reps', bodyweight: 'Lichaamsgewicht', assisted: 'Met ondersteuning', duration: 'Op tijd' }
 const UNITS = { external: 'kg', bodyweight: 'kg extra', assisted: 'kg hulp', duration: '' }
 
+/** Zoekveld met hoogstens zes treffers; zonder zoekwoord toont het de voorgestelde oefeningen. */
+export function Search({ data, label, skip, first = [], onPick }: { data: Data; label: string; skip: string[]; first?: string[]; onPick: (e: Exercise) => void }) {
+  const [q, setQ] = useState(''), words = clean(q).split(' ').filter(Boolean)
+  const hits = (words.length ? data.exercises.filter(e => words.every(w => clean(`${e.name} ${e.tool}`).includes(w))) : [...new Set(first)].flatMap(id => data.byId.get(id) ?? [])).filter(e => !skip.includes(e.id)).slice(0, 6)
+  return <><label className="field">{label}<input type="search" value={q} placeholder="Zoek een oefening" onChange={e => setQ(e.target.value)} /></label>
+    {hits.length > 0 && <ul className="rows">{hits.map(e => <li key={e.id}><button onClick={() => { onPick(e); setQ('') }}><Tile ex={e} /><div className="two"><strong>{e.name}</strong><span>{e.tool}</span></div><Icon name="plus" /></button></li>)}</ul>}
+    {words.length > 0 && !hits.length && <p className="muted">Niets gevonden. Probeer een ander woord.</p>}</>
+}
+
 export function Picker({ data, muscle }: { data: Data; muscle: string }) {
   const [q, setQ] = useState(''), [m, setM] = useState(muscle in MUSCLES ? muscle : ''), [own, setOwn] = useState(false)
   const words = clean(q).split(' ').filter(Boolean)

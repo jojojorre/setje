@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest'
 import builtin from './data/exercises.json'
 import { defaultPrefs, type Exercise, type WSet } from './db'
-import { alternatives, bodyIndex, bodyKg, nextExercise, nextRoutine, weekStart, weekSummary } from './plan'
+import uitleg from './data/uitleg.json'
+import { alternatives, bodyIndex, bodyKg, dayKey, hardWeeks, monthCells, monthKey, nextExercise, nextRoutine, nextStone, trainingDays, warmups, weekDays, weekStart, weekStreak, weekSummary } from './plan'
 import { EXAMPLES } from './examples'
 
 const all = builtin as unknown as Exercise[], byId = new Map(all.map(e => [e.id, e]))
@@ -53,4 +54,39 @@ test('lichaamsgewicht telt mee bij optrekken en hulp gaat eraf', () => {
   expect(bodyIndex(byId.get('pull-up-optrekken')!, [set], 80)).toBeCloseTo(108)
   expect(bodyIndex(byId.get('assisted-pull-up')!, [set], 80)).toBeCloseTo(84)
   expect(bodyIndex(byId.get('dip')!, [set], undefined)).toBeNull()
+})
+
+const at = (m: number, d: number, h = 18) => new Date(2026, m - 1, d, h).getTime()
+const daysOf = (...t: number[]) => new Set(t.map(dayKey))
+test('dagen tellen één keer, ook met cardio', () => {
+  const d = trainingDays({ sets: [{ at: at(12, 1) }, { at: at(12, 1, 19) }] as WSet[], cardio: [{ at: at(12, 1, 8) }, { at: at(12, 3) }] as never })
+  expect([...d]).toEqual(['2026-12-01', '2026-12-03'])
+})
+test('weekreeks: de lopende week breekt niets, een gemiste week wel', () => {
+  const now = at(12, 24), days = daysOf(at(12, 14), at(12, 16), at(12, 7), at(12, 9), at(11, 24))
+  expect(weekStreak(days, 2, now)).toBe(2)
+  expect(weekStreak(new Set([...days, ...daysOf(at(12, 21), at(12, 22))]), 2, now)).toBe(3)
+  expect(weekStreak(new Set(), 1, now)).toBe(0)
+  expect(hardWeeks(days, now)).toBe(2)
+  expect(hardWeeks(days, now, at(12, 10))).toBe(1)
+})
+test('maandkalender begint op maandag', () => {
+  const dec = monthCells(2026, 11)
+  expect(dec.slice(0, 2)).toEqual([null, '2026-12-01'])
+  expect(dec.at(-1)).toBe('2026-12-31')
+  expect(monthCells(2028, 1).filter(Boolean).length).toBe(29)
+  expect(monthKey(2026, -1)).toBe('2025-12')
+  expect(weekDays(at(3, 29))).toEqual(['2026-03-23', '2026-03-24', '2026-03-25', '2026-03-26', '2026-03-27', '2026-03-28', '2026-03-29'])
+})
+test('mijlpalen en opwarmsets', () => {
+  expect([0, 1, 24, 25, 1000, 1500].map(nextStone)).toEqual([1, 5, 25, 50, 1500, 2000])
+  expect(warmups(80, 'kg met stang', 2.5)).toEqual([{ weight: 20, reps: 10 }, { weight: 40, reps: 5 }, { weight: 60, reps: 3 }])
+  expect(warmups(40, 'kg met stang', 2.5)).toEqual([{ weight: 20, reps: 10 }, { weight: 30, reps: 3 }])
+  expect(warmups(30, 'kg met stang', 2.5)).toEqual([])
+  expect(warmups(50, 'kg', 5)).toEqual([{ weight: 25, reps: 8 }, { weight: 35, reps: 4 }])
+  for (const e of all) for (let w = 0; w < 200; w += 1.25) for (const s of warmups(w, e.unit, e.step)) expect(s.weight > 0 && s.weight < w).toBe(true)
+})
+test('elke oefening heeft precies één uitleg', () => {
+  const ids = uitleg.flatMap(u => u.ids)
+  expect([...ids].sort()).toEqual(all.map(e => e.id).sort())
 })

@@ -1,24 +1,29 @@
 import { useEffect, useState } from 'react'
 import { startRest } from './App'
 import models from './data/models.json'
-import { activeWorkout, db, logSet, machineOf, MUSCLES, optionOf, sessionsOf, swapExercise, type Data, type Exercise, type Machine, type WSet } from './db'
-import { alternatives, nextExercise } from './plan'
+import { Uitleg } from './History'
+import { Search } from './Picker'
+import { activeWorkout, db, isLight, logSet, machineOf, MUSCLES, optionOf, sessionsOf, setPair, swapExercise, type Data, type Exercise, type Machine, type WSet } from './db'
+import { alternatives, nextExercise, warmups } from './plan'
 import { advise, bestIndex, daysBetween, plates, strengthIndex, type Advice, type Rules, type Session, type SetData } from './scores'
 import { ago, fmt, setText } from './stats'
-import { checkSet, go, Head, Icon, NumField, parse, Rir, SetEditor, Sheet, show, Tile, toast, Toggle } from './ui'
+import { checkSet, go, jump, Head, Icon, NumField, parse, Rir, SetEditor, Sheet, show, Tile, toast, Toggle } from './ui'
 
 const lastText = (sets: SetData[], ex: Exercise) => ex.load === 'external' && sets.every(s => s.weight === sets[0].weight)
   ? `${fmt(sets[0].weight)} kg × ${sets.map(s => s.reps).join(', ')}` : sets.map(s => setText({ ...s, rir: null }, ex.load)).join(' / ')
 
 export function Log({ data, ex, wanted }: { data: Data; ex: Exercise; wanted?: string }) {
   const [id, setId] = useState(() => wanted ?? data.sets.findLast(s => s.exerciseId === ex.id)?.machineId ?? ex.id)
-  const [settings, setSettings] = useState(false), [swap, setSwap] = useState(false), [edit, setEdit] = useState<WSet | null>(null)
+  const [settings, setSettings] = useState(false), [swap, setSwap] = useState(false), [pair, setPairing] = useState(false), [edit, setEdit] = useState<WSet | null>(null)
   const machine = machineOf(data, ex, id)
   const rules: Rules = { ...ex, step: machine.step }
   const active = activeWorkout(data.workouts, data.sets)
   const today = active ? data.sets.filter(s => s.workoutId === active.id && s.machineId === machine.id) : []
   const past = sessionsOf(data.sets, machine.id, active?.id)
-  const advice = advise(rules, past, Date.now())
+  const light = isLight(data), raw = advise(rules, past, Date.now())
+  const advice: Advice = light && raw.weight !== null ? { ...raw, reps: raw.reps.slice(0, Math.ceil(raw.reps.length / 2)), reason: `Lichtere week: doe de helft van je sets. ${raw.reason}` } : raw
+  const partner = data.byId.get(active?.pairs?.find(p => p.includes(ex.id))?.find(x => x !== ex.id) ?? '')
+  const count = (id: string) => active ? data.sets.filter(s => s.workoutId === active.id && s.exerciseId === id && !s.warmup).length : 0
   const last = past[past.length - 1]
   const option = optionOf(data, ex.id)
   const next = active && data.byId.get(nextExercise(active.plan.filter(x => data.byId.has(x)), new Set(data.sets.filter(s => s.workoutId === active.id).map(s => s.exerciseId)), ex.id) ?? '')
@@ -34,31 +39,45 @@ export function Log({ data, ex, wanted }: { data: Data; ex: Exercise; wanted?: s
       <span>{advice.reason}</span>
       {last && <small>{ago(daysBetween(last.at, Date.now()))}: {lastText(last.sets.filter(s => !s.warmup), ex)}</small>}
     </div>
-    <Form key={`${machine.id}-${today.length}`} ex={ex} rules={rules} machine={machine} advice={advice} today={today} past={past} rest={option.rest ?? data.prefs.rest} />
+    {partner && <div className="tip card"><div className="two"><strong>Superset met {partner.name}</strong><span>Je wisselt na elke set en rust na de tweede.</span></div><button className="quiet" onClick={() => setPair(ex.id, null)}>Stoppen</button></div>}
+    <Form key={`${machine.id}-${today.length}`} ex={ex} rules={rules} machine={machine} advice={advice} today={today} past={past} rest={option.rest ?? data.prefs.rest} light={light}
+      partner={partner && { id: partner.id, first: count(ex.id) + 1 > count(partner.id) }} />
+    {!past.length && !today.length && <Uitleg ex={ex} />}
     {today.length > 0 && <section><h2>Gelogd</h2><ul className="list">{today.map((s, i) => <li key={s.id}><button onClick={() => setEdit(s)}><span className="tile done"><Icon name="check" /></span>
       <div className="two"><strong>{setText(s, ex.load)}</strong><span>{s.warmup ? 'Opwarmset' : `Set ${today.slice(0, i + 1).filter(x => !x.warmup).length}`}{s.pain && ', pijn'} · aanpassen</span></div></button></li>)}</ul></section>}
-    {next && <button className="onward" onClick={() => go(`log/${next.id}`)}>Volgende: {next.name}<Icon name="next" /></button>}
-    {!today.length && <button onClick={() => setSwap(true)}>Toestel bezet?</button>}
+    {next && <button className="onward" onClick={() => jump(`log/${next.id}`)}>Volgende: {next.name}<Icon name="next" /></button>}
+    <div className="duo">{!today.length && <button onClick={() => setSwap(true)}>Toestel bezet?</button>}{!partner && <button onClick={() => setPairing(true)}>Superset</button>}</div>
     <button onClick={() => go('')}>Klaar met deze oefening</button>
     {edit && <SetEditor set={edit} ex={ex} onClose={() => setEdit(null)} />}
     {settings && <MachineSheet data={data} ex={ex} machine={machine} onDone={setId} onClose={() => setSettings(false)} />}
+    {pair && <Sheet title="Superset" onClose={() => setPairing(false)}><p className="muted">Kies de oefening die je hiermee afwisselt. De rusttimer start pas na de tweede.</p>
+      <Search data={data} label="Tweede oefening" skip={[ex.id]} first={[...(active?.plan ?? []), ...data.sets.map(s => s.exerciseId).reverse()]} onPick={async e => { await setPair(ex.id, e.id); setPairing(false) }} /></Sheet>}
     {swap && <Sheet title="Iets anders voor dezelfde spier" onClose={() => setSwap(false)}>
-      <ul className="rows">{alternatives(ex, data.exercises, new Set(data.sets.map(s => s.exerciseId))).map(e => <li key={e.id}><button onClick={async () => { if (active) await swapExercise(active, ex.id, e.id); go(`log/${e.id}`) }}>
+      <ul className="rows">{alternatives(ex, data.exercises, new Set(data.sets.map(s => s.exerciseId))).map(e => <li key={e.id}><button onClick={async () => { if (active) await swapExercise(active, ex.id, e.id); jump(`log/${e.id}`) }}>
         <Tile ex={e} /><div className="two"><strong>{e.name}</strong><span>{e.tool}</span></div><Icon name="next" /></button></li>)}</ul></Sheet>}
   </>
 }
 
-function Form({ ex, rules, machine, advice, today, past, rest }: { ex: Exercise; rules: Rules; machine: Machine; advice: Advice; today: WSet[]; past: Session[]; rest: number }) {
+function Form({ ex, rules, machine, advice, today, past, rest, light, partner }: { light: boolean; partner?: { id: string; first: boolean }; ex: Exercise; rules: Rules; machine: Machine; advice: Advice; today: WSet[]; past: Session[]; rest: number }) {
   const work = today.filter(s => !s.warmup), prev = work[work.length - 1], n = work.length
   const planned = advice.reps[Math.min(n, advice.reps.length - 1)]
-  const [weight, setWeight] = useState(show(prev?.weight ?? advice.weight ?? (ex.load === 'external' ? null : 0)))
-  const [reps, setReps] = useState(show(prev && prev.weight !== advice.weight ? prev.reps : planned ?? prev?.reps ?? null))
-  const [rir, setRir] = useState<number | null>(null), [warmup, setWarmup] = useState(false), [pain, setPain] = useState(false)
+  const workWeight = show(prev?.weight ?? advice.weight ?? (ex.load === 'external' ? null : 0)), workReps = show(prev && prev.weight !== advice.weight ? prev.reps : planned ?? prev?.reps ?? null)
+  const steps = (goal: number) => ex.load === 'external' && goal > 0 ? warmups(goal, ex.unit, machine.step) : [], warmed = today.length - n
+  const ramp = steps(parse(workWeight)), start = !n && warmed ? ramp[warmed] : undefined
+  const [weight, setWeight] = useState(start ? show(start.weight) : workWeight), [reps, setReps] = useState(start ? show(start.reps) : workReps)
+  const [rir, setRir] = useState<number | null>(null), [warmup, setWarmup] = useState(!!start), [pain, setPain] = useState(false)
   const [error, setError] = useState<string | null>(null), [busy, setBusy] = useState(false)
   const [from, setFrom] = useState<number | null>(null), [, tick] = useState(0)
   useEffect(() => { if (from === null) return; const t = setInterval(() => tick(x => x + 1), 250); return () => clearInterval(t) }, [from])
   const elapsed = from === null ? 0 : Math.floor((Date.now() - from) / 1000)
-  const before = past[past.length - 1]?.sets.filter(s => !s.warmup).length
+  const usual = Math.max(0, ...past.slice(-2).map(s => s.sets.filter(x => !x.warmup).length)), before = light ? Math.ceil(usual / 2) : usual
+  // Bij een eerste keer rekent de opwarming met het gewicht dat je al invulde.
+  const [list, setList] = useState(ramp)
+  const toggleWarmup = (on: boolean) => {
+    const plan = on && !ramp.length ? steps(parse(weight)) : ramp, s = plan[warmed]
+    setWarmup(on); setList(plan); setError(null)
+    if (on && s) { setWeight(show(s.weight)); setReps(show(s.reps)) } else if (!on && workWeight) { setWeight(workWeight); setReps(workReps) }
+  }
   const w = parse(weight), disc = ex.unit === 'kg met stang' && w >= 20 ? plates(w) : null
 
   const save = async () => {
@@ -68,12 +87,14 @@ function Form({ ex, rules, machine, advice, today, past, rest }: { ex: Exercise;
     const set = { exerciseId: ex.id, machineId: machine.id, weight: weightNum, reps: r, rir: ex.load === 'duration' ? null : rir, warmup, pain }
     try { await logSet(set) } catch { setBusy(false); return setError('Bewaren lukte niet. Controleer of je telefoon nog opslagruimte heeft.') }
     void navigator.storage?.persist?.()
-    if (!warmup) startRest(rest)
+    if (!warmup && !partner?.first) startRest(rest)
     const now = strengthIndex(rules, set), best = bestIndex(rules, [...past.flatMap(s => s.sets), ...today])
     toast(now !== null && past.length > 0 && best !== null && now > best ? `Nieuw record op ${ex.name}!` : 'Set bewaard')
+    if (!warmup && partner) jump(`log/${partner.id}`)
   }
   return <section className="form card">
-    <div className="head"><h2>{warmup ? 'Opwarmset' : `Set ${n + 1}`}{!warmup && before ? <small> van {Math.max(before, n + 1)}</small> : null}</h2><Toggle on={warmup} set={setWarmup}>Opwarmset</Toggle><Toggle on={pain} set={setPain}>Pijn</Toggle></div>
+    <div className="head"><h2>{warmup ? 'Opwarmset' : `Set ${n + 1}`}{!warmup && before ? <small> van {Math.max(before, n + 1)}</small> : null}</h2><Toggle on={warmup} set={toggleWarmup}>Opwarmset</Toggle><Toggle on={pain} set={setPain}>Pijn</Toggle></div>
+    {warmup && list.length > 0 && <p className="muted">Opbouw: {list.map(s => `${fmt(s.weight)} kg × ${s.reps}`).join(', ')}</p>}
     <div className="pair">
     {ex.unit && <NumField label={`Gewicht (${ex.unit})`} value={weight} onChange={setWeight} step={machine.step || 1} />}
     <NumField label={ex.load === 'duration' ? 'Seconden' : 'Reps'} value={reps} onChange={setReps} step={ex.load === 'duration' ? 5 : 1} whole />

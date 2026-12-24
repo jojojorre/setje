@@ -5,7 +5,7 @@ const PATHS = {
   home: 'M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z',
   body: 'M12 7a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM5 10c4 1.2 10 1.2 14 0M9.5 11v5L8 22M14.5 11v5L16 22M9.5 16h5',
   history: 'M4 5v5h5M4.6 10A8 8 0 1 1 4 13.5M12 8v4.5l3 2',
-  plus: 'M12 5v14M5 12h14', up: 'M12 19V6M6 11l6-6 6 6', close: 'M6 6l12 12M18 6L6 18', gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7',
+  plus: 'M12 5v14M5 12h14', month: 'M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4', up: 'M12 19V6M6 11l6-6 6 6', close: 'M6 6l12 12M18 6L6 18', gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7',
   check: 'M5 12.5l4.5 4.5L19 7.5', search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l4.5 4.5', repeat: 'M5 11V9a3 3 0 0 1 3-3h10l-3-3M19 13v2a3 3 0 0 1-3 3H6l3 3',
   chart: 'M4 19h16M6 15l4-5 4 3 5-7', phone: 'M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2', heart: 'M12 20S4 15 4 9.200A4.200 4.200 0 0 1 12 7a4.200 4.200 0 0 1 8 2.200C20 15 12 20 12 20z',
   barbell: 'M2 12h20M6 6v12M18 6v12M3.500 9v6M20.500 9v6', dumbbell: 'M8 12h8M8 7v10M16 7v10M5 9v6M19 9v6',
@@ -25,6 +25,8 @@ export function Head({ title, over, back, children }: { title: string; over?: st
 }
 
 export const go = (path: string) => { location.hash = '#/' + path }
+/** Gaat verder zonder extra stap terug, bijvoorbeeld naar de volgende oefening. */
+export const jump = (path: string) => location.replace('#/' + path)
 
 export function toast(text: string, undo?: () => unknown) {
   dispatchEvent(new CustomEvent('toast', { detail: { text, undo } }))
@@ -33,7 +35,7 @@ export function Toast() {
   const [t, setT] = useState<{ text: string; undo?: () => unknown } | null>(null)
   useEffect(() => {
     let timer = 0
-    const on = (e: Event) => { clearTimeout(timer); setT((e as CustomEvent).detail); timer = window.setTimeout(() => setT(null), 6000) }
+    const on = (e: Event) => { clearTimeout(timer); const d = (e as CustomEvent).detail; setT(d); timer = window.setTimeout(() => setT(null), d.undo ? 6000 : 2500) }
     addEventListener('toast', on)
     return () => { removeEventListener('toast', on); clearTimeout(timer) }
   }, [])

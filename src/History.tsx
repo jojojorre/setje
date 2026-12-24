@@ -1,28 +1,20 @@
 import { useState } from 'react'
-import { activeWorkout, db, deleteWorkout, machineOf, sessionsOf, startWorkout, MUSCLES, type Cardio, type Data, type Exercise, type Routine, type Workout, type WSet } from './db'
-import { bodyIndex, bodyKg, usesBody, weekStart, weekSummary } from './plan'
+import uitleg from './data/uitleg.json'
+import { activeWorkout, addSets, db, deleteWorkout, machineOf, sessionsOf, startWorkout, type Cardio, type Data, type Exercise, type Routine, type Workout, type WSet } from './db'
+import { bodyIndex, bodyKg, dayKey, usesBody } from './plan'
+import { Search } from './Picker'
 import { RoutineSheet } from './Routines'
 import { bestIndex } from './scores'
 import { fmt, setText } from './stats'
-import { go, Head, Icon, SetEditor, Sheet, Tile, toast } from './ui'
+import { checkSet, go, Head, Icon, NumField, parse, Rir, SetEditor, show, Sheet, Tile, toast } from './ui'
 
 const day = (t: number) => new Date(t).toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' })
 const month = (t: number) => new Date(t).toLocaleDateString('nl-BE', { month: 'long', year: 'numeric' })
 
 export function History({ data }: { data: Data }) {
-  return <><Head title="Geschiedenis" />{data.sets.length > 0 && <Week data={data} />}<Feed data={data} months /></>
-}
-
-function Week({ data }: { data: Data }) {
-  const [back, setBack] = useState(0)
-  const w = weekSummary(data, weekStart(Date.now(), back), weekStart(Date.now(), back + 1)), p = weekSummary(data, weekStart(Date.now(), back - 1), weekStart(Date.now(), back))
-  const shown = w.behind.slice(0, 3)
-  return <section className="card week"><h2>Weekoverzicht</h2>
-    <div className="segment" role="group" aria-label="Week">{[[0, 'Deze week'], [-1, 'Vorige week']].map(([k, v]) => <button key={k} aria-pressed={back === k} onClick={() => setBack(k as number)}>{v}</button>)}</div>
-    <dl><div><dd>{w.workouts}</dd><dt>{w.workouts === 1 ? 'training' : 'trainingen'}</dt></div><div><dd>{w.hard}</dd><dt>{w.hard === 1 ? 'zware set' : 'zware sets'}</dt></div><div><dd>{w.records.length}</dd><dt>{w.records.length === 1 ? 'record' : 'records'}</dt></div></dl>
-    <p className="muted">De week ervoor: {p.workouts} {p.workouts === 1 ? 'training' : 'trainingen'} en {p.hard} {p.hard === 1 ? 'zware set' : 'zware sets'}.</p>
-    {w.records.length > 0 && <p><b>Nieuw record:</b> {w.records.map(e => e.name).join(', ')}.</p>}
-    <p>{!shown.length ? 'Je haalde al je weekdoelen.' : <><b>{back ? 'Bleef achter:' : 'Nog te gaan:'}</b> {shown.map(b => `${MUSCLES[b.id].toLowerCase()} (${fmt(b.load)} van ${b.target})`).join(', ')}{w.behind.length > 3 && ` en nog ${w.behind.length - 3} spiergroepen`}.</>}</p></section>
+  const [add, setAdd] = useState(false)
+  return <><Head title="Logboek" /><button className="round corner" aria-label="Vroegere training toevoegen" onClick={() => setAdd(true)}><Icon name="plus" /></button>
+    <Feed data={data} months />{add && <PastSheet data={data} onClose={() => setAdd(false)} />}</>
 }
 
 export function NoteSheet({ w, onClose }: { w: Workout; onClose: () => void }) {
@@ -34,7 +26,7 @@ export function NoteSheet({ w, onClose }: { w: Workout; onClose: () => void }) {
 
 /** Trainingen en cardio als kaarten, nieuwste eerst. */
 export function Feed({ data, months }: { data: Data; months?: boolean }) {
-  const [limit, setLimit] = useState(months ? 30 : 5)
+  const [limit, setLimit] = useState(months ? 30 : 3)
   const active = activeWorkout(data.workouts, data.sets)
   const items = [
     ...data.workouts.map(w => ({ at: w.startedAt, w, sets: data.sets.filter(s => s.workoutId === w.id), c: null })).filter(x => x.sets.length && (months || x.w !== active)),
@@ -53,11 +45,50 @@ function CardioCard({ c }: { c: Cardio }) {
     <button className="quiet" aria-label={`${c.type} verwijderen`} onClick={async () => { await db.cardio.delete(c.id); toast('Cardio verwijderd', () => db.cardio.add(c)) }}>Wissen</button></header></article>
 }
 
+export function bestSet(ex: Exercise, list: WSet[]) {
+  const work = list.filter(s => !s.warmup)
+  return work.length ? work.reduce((a, b) => (ex.load === 'assisted' ? b.weight < a.weight : b.weight > a.weight) || (b.weight === a.weight && b.reps > a.reps) ? b : a) : null
+}
+
+/** Een training van vroeger invullen, of sets toevoegen aan een bestaande training. */
+function PastSheet({ data, w, onClose }: { data: Data; w?: Workout; onClose: () => void }) {
+  const local = (t: number) => `${dayKey(t)}T${new Date(t).toTimeString().slice(0, 5)}`
+  const [when, setWhen] = useState(() => `${dayKey(Date.now() - 86_400_000)}T18:00`), [target, setTarget] = useState(w), [ex, setEx] = useState<Exercise | null>(null)
+  const [weight, setWeight] = useState(''), [reps, setReps] = useState(''), [count, setCount] = useState('3'), [rir, setRir] = useState<number | null>(null), [error, setError] = useState(''), [busy, setBusy] = useState(false)
+  const saved = target ? data.sets.filter(s => s.workoutId === target.id) : []
+  const pick = (e: Exercise) => { const last = data.sets.findLast(s => s.exerciseId === e.id && !s.warmup); setEx(e); setWeight(show(last?.weight ?? (e.load === 'external' ? null : 0))); setReps(show(last?.reps ?? null)); setRir(null); setError('') }
+  const save = async () => {
+    const startedAt = target?.startedAt ?? new Date(when).getTime(), n = parse(count), kg = ex!.unit ? parse(weight) : 0, r = parse(reps)
+    if (!(startedAt > 0 && startedAt <= Date.now())) return setError('Kies een moment in het verleden.')
+    const wrong = checkSet(ex!, kg, r, rir, false)
+    if (wrong) return setError(wrong)
+    if (!(Number.isInteger(n) && n >= 1 && n <= 20)) return setError('Vul 1 tot 20 sets in.')
+    setBusy(true)
+    const to = target ?? { id: crypto.randomUUID(), startedAt, endedAt: startedAt, plan: [] }
+    const machineId = data.sets.findLast(s => s.exerciseId === ex!.id)?.machineId ?? ex!.id
+    try { await addSets(to, Array.from({ length: n }, () => ({ exerciseId: ex!.id, machineId, weight: kg, reps: r, rir: ex!.load === 'duration' ? null : rir, warmup: false, pain: false }))); setTarget(to); setEx(null) }
+    catch { setError('Bewaren lukte niet. Probeer het opnieuw.') } finally { setBusy(false) }
+  }
+  return <Sheet title={w ? 'Sets toevoegen' : 'Vroegere training'} onClose={onClose}>
+    {target ? <p className="muted">{day(target.startedAt)}, {saved.length} {saved.length === 1 ? 'set' : 'sets'}</p> : <label className="field">Wanneer trainde je?<input type="datetime-local" value={when} max={local(Date.now())} onChange={e => setWhen(e.target.value)} /></label>}
+    {!ex ? <><Search data={data} label={saved.length ? 'Nog een oefening' : 'Oefening'} skip={[]} first={data.sets.map(s => s.exerciseId).reverse()} onPick={pick} />{target && !w && <button className="primary" onClick={onClose}>Klaar</button>}</>
+      : <><div className="line chosen"><Tile ex={ex} /><strong>{ex.name}</strong><button className="quiet" onClick={() => setEx(null)}>Wijzigen</button></div>
+        <div className="pair">{ex.unit && <NumField label={`Gewicht (${ex.unit})`} value={weight} onChange={setWeight} step={ex.step || 1} />}<NumField label={ex.load === 'duration' ? 'Seconden' : 'Reps'} value={reps} onChange={setReps} step={ex.load === 'duration' ? 5 : 1} whole /></div>
+        <NumField label="Aantal gelijke sets" value={count} onChange={setCount} step={1} whole />
+        {ex.load !== 'duration' && <Rir value={rir} onChange={setRir} />}
+        {error && <p className="error" role="alert">{error}</p>}
+        <button className="primary" disabled={busy} onClick={save}>Toevoegen</button></>}
+  </Sheet>
+}
+
+export function Uitleg({ ex }: { ex: Exercise }) {
+  const text = uitleg.find(u => u.ids.includes(ex.id))?.text
+  return text ? <details className="card"><summary>Zo doe je het</summary><p>{text}</p></details> : null
+}
+
 function WorkoutCard({ data, w, sets, active }: { data: Data; w: Workout; sets: WSet[]; active?: Workout }) {
-  const [open, setOpen] = useState(false), [note, setNote] = useState(false), [keep, setKeep] = useState<Routine | null>(null), [edit, setEdit] = useState<WSet | null>(null)
+  const [open, setOpen] = useState(false), [note, setNote] = useState(false), [more, setMore] = useState(false), [keep, setKeep] = useState<Routine | null>(null), [edit, setEdit] = useState<WSet | null>(null)
   const groups = [...Map.groupBy(sets, s => s.exerciseId)].flatMap(([id, list]) => { const ex = data.byId.get(id); return ex ? [{ ex, list }] : [] })
-  const best = (ex: Exercise, list: WSet[]) => { const work = list.filter(s => !s.warmup)
-    return work.length ? work.reduce((a, b) => (ex.load === 'assisted' ? b.weight < a.weight : b.weight > a.weight) || (b.weight === a.weight && b.reps > a.reps) ? b : a) : null }
   const remove = async () => {
     await deleteWorkout(w.id)
     toast('Training verwijderd', () => db.transaction('rw', db.workouts, db.sets, async () => { await db.workouts.put(w); await db.sets.bulkPut(sets) }))
@@ -66,18 +97,19 @@ function WorkoutCard({ data, w, sets, active }: { data: Data; w: Workout; sets: 
   return <article className="card"><header><Tile ex={groups[0]?.ex ?? data.exercises[0]} /><div className="two"><strong>{day(w.startedAt)}</strong>
       <span>{n} {n === 1 ? 'set' : 'sets'} · {Math.max(1, Math.round((sets[sets.length - 1].at - w.startedAt) / 60_000))} min{w === active && ' · bezig'}</span></div></header>
     {w.note && <p className="memo">{w.note}</p>}
-    {!open && <ul className="lines">{groups.slice(0, 5).map(({ ex, list }) => { const b = best(ex, list)
+    {!open && <ul className="lines">{groups.slice(0, 5).map(({ ex, list }) => { const b = bestSet(ex, list)
       return <li key={ex.id}><span>{ex.name}</span><b>{b ? setText({ ...b, rir: null }, ex.load) : 'opwarmen'}</b></li> })}
       {groups.length > 5 && <li><span>en {groups.length - 5} meer</span></li>}</ul>}
     {open && <div className="detail">{groups.map(({ ex, list }) => <div key={ex.id}><a href={`#/oefening/${ex.id}`}>{ex.name}</a>
       <div className="chips">{list.map(s => <button key={s.id} onClick={() => setEdit(s)}>{setText(s, ex.load)}{s.warmup && ' (opwarmen)'}{s.pain && ' (pijn)'}</button>)}</div></div>)}
+      <button onClick={() => setMore(true)}>Sets toevoegen</button>
       <button onClick={() => setNote(true)}>{w.note ? 'Notitie aanpassen' : 'Notitie toevoegen'}</button>
       <button onClick={() => setKeep({ id: crypto.randomUUID(), name: '', plan: groups.map(g => g.ex.id), at: Date.now() })}>Bewaren als schema</button>
       <button className="danger" onClick={remove}>Training verwijderen</button></div>}
     <footer><button className="quiet" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Minder tonen' : 'Alle sets'}</button>
       {!active && <button className="quiet" onClick={async () => { await startWorkout(groups.map(g => g.ex.id), w.routineId); go(''); scrollTo(0, 0) }}><Icon name="repeat" />Herhaal training</button>}</footer>
     {edit && <SetEditor set={edit} ex={data.byId.get(edit.exerciseId)!} onClose={() => setEdit(null)} />}
-    {note && <NoteSheet w={w} onClose={() => setNote(false)} />}{keep && <RoutineSheet data={data} routine={keep} onClose={() => setKeep(null)} />}</article>
+    {more && <PastSheet data={data} w={w} onClose={() => setMore(false)} />}{note && <NoteSheet w={w} onClose={() => setNote(false)} />}{keep && <RoutineSheet data={data} routine={keep} onClose={() => setKeep(null)} />}</article>
 }
 
 export function ExerciseHistory({ data, ex }: { data: Data; ex: Exercise }) {
@@ -85,6 +117,7 @@ export function ExerciseHistory({ data, ex }: { data: Data; ex: Exercise }) {
   const body = usesBody(ex) && data.weights.length > 0, strength = ex.load === 'external' || body
   return <><Head title={ex.name} back />
     <p className="muted">{body ? 'Geschat maximum voor één keer, met je lichaamsgewicht meegeteld, in kg.' : strength ? 'Geschat gewicht dat je één keer kunt heffen, in kg.' : ex.load === 'duration' ? 'Langste set, in seconden.' : 'Meeste reps in één set.'}{usesBody(ex) && !body && <> Vul bij <a href="#/lichaam">Lichaam</a> je gewicht in om je kracht te zien.</>}</p>
+    <Uitleg ex={ex} />
     {!ids.length && <p>Nog geen sets gelogd.</p>}
     {ids.map(id => {
       const s = sessionsOf(data.sets, id)

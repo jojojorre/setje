@@ -6,11 +6,14 @@ import { loadAll } from './db'
 import { ExerciseHistory, History } from './History'
 import { Log } from './Log'
 import { Picker } from './Picker'
+import { Progress } from './Progress'
+import { Schemas } from './Routines'
 import { Settings } from './Settings'
+import { Summary } from './Summary'
 import { Today, Welcome } from './Today'
 import { Icon, Toast } from './ui'
 
-const TABS = [['', 'Vandaag', 'home'], ['lichaam', 'Lichaam', 'body'], ['geschiedenis', 'Geschiedenis', 'history']] as const
+const TABS = [['', 'Vandaag', 'home'], ['lichaam', 'Lichaam', 'body'], ['voortgang', 'Voortgang', 'month'], ['geschiedenis', 'Logboek', 'history']] as const
 const read = () => location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent)
 
 export function App() {
@@ -26,7 +29,7 @@ export function App() {
   if (!data.prefs.onboarded) return <Welcome prefs={data.prefs} />
 
   const [page, a, b] = route
-  const ex = a ? data.byId.get(a) : undefined
+  const ex = a ? data.byId.get(a) : undefined, done = page === 'klaar' && data.workouts.find(w => w.id === a)
   return <>
     {fresh && <div className="banner"><span>Er is een nieuwe versie.</span><button onClick={() => updateServiceWorker(true)}>Bijwerken</button></div>}
     <main className="screen" key={page}>
@@ -35,6 +38,9 @@ export function App() {
         : page === 'oefening' && ex ? <ExerciseHistory data={data} ex={ex} />
         : page === 'lichaam' ? <Body data={data} first={a} />
         : page === 'geschiedenis' ? <History data={data} />
+        : page === 'voortgang' ? <Progress data={data} />
+        : page === 'schemas' ? <Schemas data={data} />
+        : done ? <Summary data={data} w={done} />
         : page === 'instellingen' ? <Settings data={data} />
         : <Today data={data} />}
     </main>

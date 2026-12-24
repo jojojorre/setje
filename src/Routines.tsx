@@ -1,34 +1,36 @@
 import { useState } from 'react'
-import { db, startWorkout, type Data, type Routine } from './db'
+import { activeWorkout, db, startWorkout, type Data, type Routine } from './db'
 import { EXAMPLES } from './examples'
-import { clean } from './Picker'
+import { Search } from './Picker'
 import { nextRoutine } from './plan'
-import { go, Icon, Sheet, Tile, toast } from './ui'
+import { go, Head, Icon, Sheet, Tile, toast } from './ui'
 
-/** Startknoppen op Vandaag: het schema dat aan de beurt is, een vrije training en alle schema's. */
+const start = async (data: Data, r: Routine) => { const plan = r.plan.filter(id => data.byId.has(id)); await startWorkout(plan, r.id); go(plan[0] ? `log/${plan[0]}` : 'kies') }
+
+/** Startknoppen op Vandaag: het schema dat aan de beurt is, of een vrije training. */
 export function Start({ data }: { data: Data }) {
-  const [edit, setEdit] = useState<Routine | null>(null), { routines } = data
-  const next = nextRoutine(routines, data.workouts)
-  const start = async (r: Routine) => { const plan = r.plan.filter(id => data.byId.has(id)); await startWorkout(plan, r.id); if (plan[0]) go(`log/${plan[0]}`) }
-  const fresh = () => setEdit({ id: crypto.randomUUID(), name: '', plan: [], at: Date.now() })
-  return <>
-    {next && <button className="primary big" onClick={() => start(next)}>Start {next.name}</button>}
-    <button className={next ? '' : 'primary big'} onClick={() => go('kies')}>{next ? 'Vrije training' : 'Training starten'}</button>
-    <section className="card"><div className="title inside"><h2>Schema’s</h2><button className="quiet" onClick={fresh}>Nieuw schema</button></div>
-      {routines.length ? <ul className="rows">{routines.map(r => <li key={r.id} className="split"><button onClick={() => start(r)} aria-label={`${r.name} starten`}><div className="two"><strong>{r.name}</strong>
-          <span>{r === next && 'Aan de beurt · '}{r.plan.length} {r.plan.length === 1 ? 'oefening' : 'oefeningen'}</span></div></button>
-          <button className="quiet" aria-label={`${r.name} aanpassen`} onClick={() => setEdit(r)}>Aanpassen</button></li>)}</ul>
-        : <><p className="muted">Bewaar een vaste training en start ze met één tik. De app houdt bij welk schema aan de beurt is.</p>
-          <button onClick={() => db.routines.bulkAdd(EXAMPLES.map((e, i) => ({ ...e, id: crypto.randomUUID(), at: Date.now() + i })))}>Begin met Push, Pull en Benen</button></>}
-    </section>
-    {edit && <RoutineSheet data={data} routine={edit} onClose={() => setEdit(null)} />}
-  </>
+  const next = nextRoutine(data.routines, data.workouts)
+  return next ? <><button className="primary big" onClick={() => start(data, next)}>Start {next.name}</button>
+      <div className="duo"><button onClick={() => go('kies')}>Vrije training</button><button onClick={() => go('schemas')}>Schema’s</button></div></>
+    : <><button className="primary big" onClick={() => go('kies')}>Training starten</button><button onClick={() => go('schemas')}>Schema maken</button></>
+}
+
+export function Schemas({ data }: { data: Data }) {
+  const [edit, setEdit] = useState<Routine | null>(null), { routines } = data, next = nextRoutine(routines, data.workouts), busy = !!activeWorkout(data.workouts, data.sets)
+  return <><Head title="Schema’s" back />
+    {busy && <p className="note">Er loopt al een training. Rond die eerst af om een schema te starten.</p>}
+    {routines.length ? <ul className="list">{routines.map(r => <li key={r.id} className="split"><button disabled={busy} onClick={() => start(data, r)} aria-label={`${r.name} starten`}><div className="two"><strong>{r.name}</strong>
+        <span>{r === next && 'Aan de beurt · '}{r.plan.length} {r.plan.length === 1 ? 'oefening' : 'oefeningen'}</span></div></button>
+        <button className="quiet" aria-label={`${r.name} aanpassen`} onClick={() => setEdit(r)}>Aanpassen</button></li>)}</ul>
+      : <div className="card empty"><h2>Train met een vast schema</h2><p>Je start het met één tik en de app houdt bij welk schema aan de beurt is.</p>
+        <button className="primary" onClick={() => db.routines.bulkAdd(EXAMPLES.map((e, i) => ({ ...e, id: crypto.randomUUID(), at: Date.now() + i })))}>Begin met Push, Pull en Benen</button></div>}
+    <button onClick={() => setEdit({ id: crypto.randomUUID(), name: '', plan: [], at: Date.now() })}>Nieuw schema</button>
+    {edit && <RoutineSheet data={data} routine={edit} onClose={() => setEdit(null)} />}</>
 }
 
 export function RoutineSheet({ data, routine, onClose }: { data: Data; routine: Routine; onClose: () => void }) {
-  const [name, setName] = useState(routine.name), [plan, setPlan] = useState(routine.plan.filter(id => data.byId.has(id))), [q, setQ] = useState(''), [error, setError] = useState('')
-  const known = data.routines.some(r => r.id === routine.id), words = clean(q).split(' ').filter(Boolean)
-  const hits = words.length ? data.exercises.filter(e => !plan.includes(e.id) && words.every(w => clean(`${e.name} ${e.tool}`).includes(w))).slice(0, 6) : []
+  const [name, setName] = useState(routine.name), [plan, setPlan] = useState(routine.plan.filter(id => data.byId.has(id))), [error, setError] = useState('')
+  const known = data.routines.some(r => r.id === routine.id)
   const save = async () => {
     if (!name.trim()) return setError('Geef je schema een naam.')
     if (!plan.length) return setError('Voeg minstens één oefening toe.')
@@ -43,9 +45,7 @@ export function RoutineSheet({ data, routine, onClose }: { data: Data; routine: 
       return <li key={id} className="split"><span className="line"><Tile ex={ex} /><strong>{ex.name}</strong></span>
         {i > 0 && <button className="mini" aria-label={`${ex.name} omhoog`} onClick={() => setPlan(plan.with(i, plan[i - 1]).with(i - 1, id))}><Icon name="up" /></button>}
         <button className="mini" aria-label={`${ex.name} weghalen`} onClick={() => setPlan(plan.filter(x => x !== id))}><Icon name="close" /></button></li> })}</ol>}
-    <label className="field">Oefening toevoegen<input type="search" value={q} placeholder="Zoek een oefening" onChange={e => setQ(e.target.value)} /></label>
-    {hits.length > 0 && <ul className="rows">{hits.map(e => <li key={e.id}><button onClick={() => { setPlan([...plan, e.id]); setQ(''); setError('') }}><Tile ex={e} /><div className="two"><strong>{e.name}</strong><span>{e.tool}</span></div><Icon name="plus" /></button></li>)}</ul>}
-    {words.length > 0 && !hits.length && <p className="muted">Niets gevonden. Probeer een ander woord.</p>}
+    <Search data={data} label="Oefening toevoegen" skip={plan} onPick={e => { setPlan([...plan, e.id]); setError('') }} />
     {error && <p className="error" role="alert">{error}</p>}
     <button className="primary" onClick={save}>Schema opslaan</button>
     {known && <button className="danger" onClick={remove}>Schema verwijderen</button>}

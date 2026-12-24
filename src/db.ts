@@ -1,9 +1,10 @@
 import Dexie, { type EntityTable } from 'dexie'
 import builtin from './data/exercises.json'
+import { bodyKg } from './plan'
 import type { Rules, Session, SetData } from './scores'
 
 export interface Exercise extends Rules { id: string; name: string; tool: string; unit: string; muscles: Record<string, number>; start: boolean }
-export interface Workout { id: string; startedAt: number; endedAt: number | null; plan: string[]; routineId?: string; note?: string }
+export interface Workout { id: string; startedAt: number; endedAt: number | null; plan: string[]; routineId?: string; note?: string; pairs?: [string, string][] }
 /** Een vast trainingsschema; at bepaalt de volgorde. */
 export interface Routine { id: string; name: string; plan: string[]; at: number }
 /** Eigen instellingen bij een oefening; rest null betekent de algemene rusttijd. */
@@ -14,7 +15,7 @@ export interface WSet extends SetData { id: string; workoutId: string; exerciseI
 /** Het standaardtoestel heeft als id de oefening-id en een lege naam. */
 export interface Machine { id: string; exerciseId: string; name: string; step: number; note: string }
 export interface Cardio { id: string; at: number; type: string; minutes: number; km: number | null }
-export interface Prefs { id: 'prefs'; onboarded: boolean; rest: number; lastBackup: number; muscles: Record<string, { on: boolean; target: number }> }
+export interface Prefs { id: 'prefs'; onboarded: boolean; rest: number; lastBackup: number; goal?: number; light?: { from: number; to: number }; muscles: Record<string, { on: boolean; target: number }> }
 
 export const db = new Dexie('setje') as Dexie & {
   workouts: EntityTable<Workout, 'id'>
@@ -37,7 +38,7 @@ export const MUSCLES: Record<string, string> = {
 }
 const OFF = ['trapezius', 'onderrug', 'onderarmen', 'adductoren', 'abductoren', 'scheenbeen', 'nek']
 export const defaultPrefs = (target = 6): Prefs => ({
-  id: 'prefs', onboarded: false, rest: 120, lastBackup: 0,
+  id: 'prefs', onboarded: false, rest: 120, lastBackup: 0, goal: 3,
   muscles: Object.fromEntries(Object.keys(MUSCLES).map(m => [m, { on: !OFF.includes(m), target }])),
 })
 
@@ -54,6 +55,9 @@ export async function loadAll() {
   return { workouts, sets, machines, own, cardio, routines, options, weights, prefs: prefs ?? defaultPrefs(), exercises, byId: new Map(exercises.map(e => [e.id, e])) }
 }
 export type Data = Awaited<ReturnType<typeof loadAll>>
+/** Aantal dagen per week dat je wilt trainen. */
+export const goalOf = (d: Data) => d.prefs.goal ?? 3
+export const isLight = (d: Data, now = Date.now()) => !!d.prefs.light && now >= d.prefs.light.from && now < d.prefs.light.to
 
 const IDLE = 4 * 3_600_000
 /** Een training die je vergat af te ronden, stopt na vier uur zonder set. */
@@ -88,6 +92,19 @@ export const finishWorkout = (w: Workout) => tx(() => closeWorkout(w))
 export const logSet = (s: Omit<WSet, 'id' | 'workoutId' | 'at'>) => tx(async () => {
   const w = await currentWorkout()
   await db.sets.add({ ...s, id: crypto.randomUUID(), workoutId: w.id, at: Date.now() })
+})
+/** Voegt sets toe aan een vroegere training, telkens drie minuten na de vorige, en maakt die training aan als ze nog niet bestaat. */
+export const addSets = (w: Workout, list: Omit<WSet, 'id' | 'workoutId' | 'at'>[]) => tx(async () => {
+  let at = Math.max(w.startedAt, ...(await db.sets.where('workoutId').equals(w.id).toArray()).map(s => s.at))
+  const rows = list.map(s => ({ ...s, id: crypto.randomUUID(), workoutId: w.id, at: at = Math.min(Date.now(), at + 180_000) }))
+  if (!await db.workouts.get(w.id)) await db.workouts.add(w)
+  await db.sets.bulkAdd(rows)
+  if (w.endedAt !== null) await db.workouts.update(w.id, { endedAt: at })
+})
+/** Koppelt twee oefeningen als superset in de lopende training, of maakt ze los met null. */
+export const setPair = (a: string, b: string | null) => tx(async () => {
+  const w = await currentWorkout([a]), pairs = (w.pairs ?? []).filter(p => !p.includes(a) && !(b && p.includes(b)))
+  await db.workouts.update(w.id, { pairs: b ? [...pairs, [a, b]] : pairs, plan: [...new Set([...w.plan, a, ...(b ? [b] : [])])] })
 })
 export const deleteWorkout = (id: string) => tx(async () => {
   await db.sets.where('workoutId').equals(id).delete()
@@ -128,7 +145,7 @@ const maybe = (c: Check): Check => v => v === undefined || c(v)
 const ids: Check = v => Array.isArray(v) && v.every(str)
 const rec = (c: Check): Check => v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.values(v).every(c)
 const SHAPE: Record<(typeof TABLES)[number], Record<string, Check>> = {
-  workouts: { id: str, startedAt: num, endedAt: orNull(num), plan: ids, routineId: maybe(str), note: maybe(str) },
+  workouts: { id: str, startedAt: num, endedAt: orNull(num), plan: ids, routineId: maybe(str), note: maybe(str), pairs: maybe(v => Array.isArray(v) && v.every(p => ids(p) && p.length === 2)) },
   sets: { id: str, workoutId: str, exerciseId: str, machineId: str, at: num, weight: num, reps: num, rir: orNull(num), warmup: bool, pain: bool },
   machines: { id: str, exerciseId: str, name: str, step: num, note: str },
   exercises: { id: str, name: str, tool: str, unit: str, start: bool, load: v => ['external', 'assisted', 'bodyweight', 'duration'].includes(v), min: num, max: num, step: num, muscles: rec(num) },
@@ -136,7 +153,7 @@ const SHAPE: Record<(typeof TABLES)[number], Record<string, Check>> = {
   routines: { id: str, name: str, plan: ids, at: num },
   options: { id: str, rest: orNull(num), note: str },
   weights: { id: str, at: num, kg: num },
-  prefs: { id: v => v === 'prefs', onboarded: bool, rest: num, lastBackup: num, muscles: v => rec(x => bool(x?.on) && x?.target > 0)(v) && Object.keys(MUSCLES).every(m => m in v) },
+  prefs: { id: v => v === 'prefs', onboarded: bool, rest: num, lastBackup: num, goal: maybe(v => Number.isInteger(v) && v >= 1 && v <= 7), light: maybe(v => num(v?.from) && num(v?.to)), muscles: v => rec(x => bool(x?.on) && x?.target > 0)(v) && Object.keys(MUSCLES).every(m => m in v) },
 }
 /** Voegt een back-up samen met wat er al staat. Bij één fout wordt niets gewijzigd. */
 export async function importJson(text: string) {
@@ -155,10 +172,11 @@ export async function exportCsv() {
   // Een aanhalingsteken vooraan voorkomt dat Excel een naam als formule uitvoert.
   const q = (v: unknown) => { const s = String(v ?? ''); return `"${(/^[=+\-@]/.test(s) ? "'" + s : s).replaceAll('"', '""')}"` }
   const n = (v: number) => String(v).replace('.', ',')
+  const notes = new Map(d.workouts.map(w => [w.id, w.note]))
   const rows = d.sets.map(s => {
     const ex = d.byId.get(s.exerciseId), time = ex?.load === 'duration'
-    return [q(new Date(s.at).toLocaleString('nl-BE')), q(ex?.name ?? s.exerciseId), q(d.machines.find(m => m.id === s.machineId)?.name), n(s.weight), time ? '' : s.reps, time ? s.reps : '', s.rir === 4 ? '4+' : s.rir ?? '', s.warmup ? 'ja' : 'nee', s.pain ? 'ja' : 'nee'].join(';')
+    return [q(new Date(s.at).toLocaleString('nl-BE')), q(ex?.name ?? s.exerciseId), q(d.machines.find(m => m.id === s.machineId)?.name), n(s.weight), time ? '' : s.reps, time ? s.reps : '', s.rir === 4 ? '4+' : s.rir ?? '', s.warmup ? 'ja' : 'nee', s.pain ? 'ja' : 'nee', bodyKg(d.weights, s.at) === undefined ? '' : n(bodyKg(d.weights, s.at)!), q(notes.get(s.workoutId)), q(d.options.find(o => o.id === s.exerciseId)?.note)].join(';')
   })
-  return '\ufeff' + ['datum;oefening;toestel;gewicht;reps;seconden;RIR;opwarmset;pijn', ...rows].join('\r\n')
+  return '\ufeff' + ['datum;oefening;toestel;gewicht;reps;seconden;RIR;opwarmset;pijn;lichaamsgewicht;notitie training;notitie oefening', ...rows].join('\r\n')
 }
 export const wipe = () => db.transaction('rw', TABLES.map(t => db.table(t)), async () => { for (const t of TABLES) await db.table(t).clear() })
