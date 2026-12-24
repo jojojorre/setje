@@ -14,7 +14,8 @@ import { Today, Welcome } from './Today'
 import { Icon, Toast } from './ui'
 
 const TABS = [['', 'Vandaag', 'home'], ['lichaam', 'Lichaam', 'body'], ['voortgang', 'Voortgang', 'month'], ['geschiedenis', 'Logboek', 'history']] as const
-const read = () => location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent)
+/** Een kapotte link opent gewoon Vandaag. */
+const read = () => { try { return location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent) } catch { return [''] } }
 
 export function App() {
   const [route, setRoute] = useState(read)
@@ -22,6 +23,13 @@ export function App() {
     const on = () => { setRoute(read()); scrollTo(0, 0) }
     addEventListener('hashchange', on)
     return () => removeEventListener('hashchange', on)
+  }, [])
+  // Open je de app een dag later opnieuw, dan kloppen datum, weekdoel en lopende training meteen.
+  const [, wake] = useState(0)
+  useEffect(() => {
+    const on = () => { if (!document.hidden) wake(n => n + 1) }
+    document.addEventListener('visibilitychange', on)
+    return () => document.removeEventListener('visibilitychange', on)
   }, [])
   const data = useLiveQuery(loadAll)
   const { needRefresh: [fresh], updateServiceWorker } = useRegisterSW()
@@ -47,7 +55,7 @@ export function App() {
     <Toast />
     <footer>
       <RestTimer />
-      {page !== 'log' && <div className="dock"><nav className="glass" aria-label="Schermen">{TABS.map(([p, name, icon]) => <a key={p} href={`#/${p}`} aria-current={page === p ? 'page' : undefined}><Icon name={icon} />{name}</a>)}</nav>
+      {(page !== 'log' || !ex) && <div className="dock"><nav className="glass" aria-label="Schermen">{TABS.map(([p, name, icon]) => <a key={p} href={`#/${p}`} aria-current={page === p ? 'page' : undefined}><Icon name={icon} />{name}</a>)}</nav>
         <a className="glass add" href="#/kies" aria-label="Oefening zoeken" aria-current={page === 'kies' ? 'page' : undefined}><Icon name="search" /></a></div>}
     </footer>
   </>

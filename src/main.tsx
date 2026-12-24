@@ -1,7 +1,14 @@
+import Dexie from 'dexie'
 import { Component, StrictMode, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
 import './styles.css'
+import { toast } from './ui'
+
+// iPhones met iOS 16.4 tot 17.3 kennen Map.groupBy nog niet.
+Map.groupBy ??= (items, key) => { const m = new Map(); let i = 0; for (const x of items) { const k = key(x, i++); m.get(k)?.push(x) ?? m.set(k, [x]) } return m }
+// Vangt elke mislukte schrijfactie op die een scherm zelf niet meldt.
+addEventListener('unhandledrejection', e => { if (e.reason instanceof Dexie.DexieError || e.reason?.name === 'QuotaExceededError') toast('Bewaren lukte niet. Controleer of je telefoon nog opslagruimte heeft.') })
 
 class Guard extends Component<{ children: ReactNode }, { error?: Error }> {
   state: { error?: Error } = {}

@@ -22,7 +22,8 @@ export function Settings({ data }: { data: Data }) {
   const file = useRef<HTMLInputElement>(null)
   const [kept, setKept] = useState<boolean | null>(null)
   useEffect(() => { void navigator.storage?.persisted?.().then(setKept) }, [])
-  const save = (p: Partial<Prefs>) => db.prefs.put({ ...prefs, ...p })
+  // Wijzigt alleen wat je aantikt, zodat twee snelle tikken elkaar niet overschrijven.
+  const save = (p: Partial<Prefs>) => db.prefs.update('prefs', p)
   const stamp = () => new Date().toLocaleDateString('sv')
   const backup = async () => { if (await deliver(`setje-${stamp()}.json`, 'application/json', await exportJson())) { await save({ lastBackup: Date.now() }); toast('Back-up gemaakt') } }
   const restore = async (f?: File) => {
@@ -43,7 +44,7 @@ export function Settings({ data }: { data: Data }) {
     <section className="card"><h2>Rusttijd na een set</h2><div className="segment" role="group" aria-label="Rusttijd">{[60, 90, 120, 180].map(r => <button key={r} aria-pressed={prefs.rest === r} onClick={() => save({ rest: r })}>{fmt(r / 60)} min</button>)}</div>
       <p className="muted">Het signaal klinkt alleen als de app open staat en je iPhone niet op stil staat. De app houdt je scherm aan tijdens de rust.</p></section>
     <section><h2>Weekdoel per spiergroep</h2><p className="muted">Zet een spier uit als je ze niet wilt trainen, bijvoorbeeld bij een blessure.</p>
-      <ul className="list goals">{Object.entries(MUSCLES).map(([id, name]) => { const m = prefs.muscles[id], set = (x: Partial<typeof m>) => save({ muscles: { ...prefs.muscles, [id]: { ...m, ...x } } })
+      <ul className="list goals">{Object.entries(MUSCLES).map(([id, name]) => { const m = prefs.muscles[id], set = (x: Partial<typeof m>) => db.prefs.update('prefs', p => { Object.assign(p.muscles[id], x) })
         return <li key={id}><label className="toggle switch"><input type="checkbox" checked={m.on} onChange={e => set({ on: e.target.checked })} />{name}</label>
           <select aria-label={`Sets per week voor ${name}`} disabled={!m.on} value={m.target} onChange={e => set({ target: Number(e.target.value) })}>{[2, 4, 6, 8, 10, 12, 14, 16, 18, 20].map(n => <option key={n} value={n}>{n} sets</option>)}</select></li> })}</ul></section>
     <section className="card"><h2>Gegevens</h2><p>Je trainingen staan alleen op dit toestel en worden nergens naartoe gestuurd. De voorstellen zijn geen medisch advies.</p>

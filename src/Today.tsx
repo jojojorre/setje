@@ -40,7 +40,7 @@ export function Today({ data }: { data: Data }) {
   const overdue = data.sets.length > 0 && Date.now() - Math.max(data.prefs.lastBackup, data.sets[0].at) > 14 * DAY
   // Hoogstens één melding tegelijk, de belangrijkste eerst.
   const light = isLight(data), weeks = hardWeeks(trainingDays(data), Date.now(), data.prefs.light?.to)
-  const setLight = (n: number) => db.prefs.put({ ...data.prefs, light: { from: Date.now(), to: Date.now() + n * DAY } })
+  const setLight = (n: number) => db.prefs.update('prefs', { light: { from: Date.now(), to: Date.now() + n * DAY } })
   const ios = /iPhone|iPad/.test(navigator.userAgent) && !matchMedia('(display-mode: standalone)').matches
   return <>
     <Head title="Vandaag" over={new Date().toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' })} />
@@ -75,12 +75,12 @@ function Elapsed({ from }: { from: number }) {
 }
 
 function CardioSheet({ onClose }: { onClose: () => void }) {
-  const [type, setType] = useState('Loopband'), [min, setMin] = useState('20'), [km, setKm] = useState(''), [error, setError] = useState('')
+  const [id] = useState(() => crypto.randomUUID()), [type, setType] = useState('Loopband'), [min, setMin] = useState('20'), [km, setKm] = useState(''), [error, setError] = useState('')
   const save = async () => {
     const minutes = parse(min), dist = km.trim() ? parse(km) : null
     if (!(minutes > 0 && minutes <= 1440)) return setError('Vul het aantal minuten in.')
     if (dist !== null && !(dist <= 1000)) return setError('Vul een geldige afstand in, of laat het veld leeg.')
-    await db.cardio.add({ id: crypto.randomUUID(), at: Date.now(), type, minutes, km: dist })
+    await db.cardio.put({ id, at: Date.now(), type, minutes, km: dist })
     toast('Cardio bewaard')
     onClose()
   }

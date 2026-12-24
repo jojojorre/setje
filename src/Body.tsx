@@ -3,7 +3,7 @@ import type { Data } from './db'
 import { ago, fmt, muscleStats, setText, why, type Muscle } from './stats'
 import { db } from './db'
 import { Chart } from './History'
-import { Head, Icon, NumField, parse, Sheet, show, toast } from './ui'
+import { Head, Icon, NumField, parse, Sheet, show, toast, toMiddle } from './ui'
 
 // Linkerhelft van elke figuur; de rechterhelft is gespiegeld rond x = 100. [vorm, x en y van het getal]
 const ARM = 'M48 130C52 134 54 136 54 141C52 154 46 168 41 178L36 177C37 164 40 144 48 130Z'
@@ -59,7 +59,7 @@ export function Body({ data, first }: { data: Data; first?: string }) {
     <p className="muted">{mode === 'training' ? 'Hoeveel procent van je weekdoel je de laatste 7 dagen haalde.' : '100 is je startniveau, 110 betekent 10% sterker. Dit vergelijkt je met jezelf, niet je spieren met elkaar.'}</p>
     <div className="figures card">{figure(FRONT, 'Voorkant')}{figure(BACK, 'Achterkant')}</div>
     <ul className="list">{stats.filter(m => m.on || m.id === pick).map(m => { const v = valueOf(m, mode)
-      return <li key={m.id} ref={m.id === first ? el => { el?.scrollIntoView({ block: 'center' }) } : undefined}><button aria-expanded={pick === m.id} onClick={() => setPick(pick === m.id ? null : m.id)}><i style={{ background: colour(v, mode) }} /><strong>{m.name}</strong>
+      return <li key={m.id} ref={m.id === first ? toMiddle : undefined}><button aria-expanded={pick === m.id} onClick={() => setPick(pick === m.id ? null : m.id)}><i style={{ background: colour(v, mode) }} /><strong>{m.name}</strong>
         <span>{!m.on ? 'staat uit' : mode === 'kracht' ? v === null ? 'nog te weinig gegevens' : fmt(Math.round(v)) : `${fmt(m.load)} van ${m.target} sets`}</span><Icon name="next" /></button>
         {chosen?.id === m.id && <Detail m={m} data={data} mode={mode} />}</li> })}</ul>
     <BodyWeight data={data} />

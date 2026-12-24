@@ -2,7 +2,7 @@ import { useState } from 'react'
 import models from './data/models.json'
 import { db, MUSCLES, type Data, type Exercise } from './db'
 import { setText } from './stats'
-import { go, Head, Icon, NumField, parse, Sheet, Tile } from './ui'
+import { go, Head, Icon, NumField, parse, Sheet, Tile, toCenter } from './ui'
 
 export const clean = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
 const LOADS = { external: 'Gewicht en reps', bodyweight: 'Lichaamsgewicht', assisted: 'Met ondersteuning', duration: 'Op tijd' }
@@ -35,14 +35,15 @@ export function Picker({ data, muscle }: { data: Data; muscle: string }) {
   const pickBrand = async (brand: string, name: string, ex: Exercise) => {
     const full = `${brand.split(' / ')[0]} ${name}`
     const known = data.machines.find(x => x.exerciseId === ex.id && x.name === full)
-    const id = known?.id ?? crypto.randomUUID()
-    if (!known) await db.machines.add({ id, exerciseId: ex.id, name: full, step: ex.step, note: '' })
+    // Een vaste id, zodat een dubbele tik geen tweede toestel maakt.
+    const id = known?.id ?? `${ex.id}~${clean(full).replaceAll(' ', '-')}`
+    if (!known) await db.machines.add({ id, exerciseId: ex.id, name: full, step: ex.step, note: '' }).catch(e => { if (e.name !== 'ConstraintError') throw e })
     go(`log/${ex.id}/${id}`)
   }
   return <>
     <Head title="Oefeningen" back />
     <div className="searchbox"><Icon name="search" /><input type="search" className="search" placeholder="Zoek oefening of toestel" aria-label="Zoek een oefening" value={q} onChange={e => setQ(e.target.value)} /></div>
-    <div className="scroller filters" role="group" aria-label="Spiergroep">{[['', 'Alle'], ...Object.entries(MUSCLES)].map(([k, v]) => <button key={k} aria-pressed={m === k} ref={m === k ? el => { el?.scrollIntoView({ inline: 'center', block: 'nearest' }) } : undefined} onClick={() => setM(k)}>{v}</button>)}</div>
+    <div className="scroller filters" role="group" aria-label="Spiergroep">{[['', 'Alle'], ...Object.entries(MUSCLES)].map(([k, v]) => <button key={k} aria-pressed={m === k} ref={m === k ? toCenter : undefined} onClick={() => setM(k)}>{v}</button>)}</div>
     <ul className="list">{short.map(e => { const last = lastOf.get(e.id)
       return <li key={e.id}><a href={`#/log/${e.id}`}><Tile ex={e} /><div className="two"><strong>{e.name}</strong>
         <span>{e.tool} · {Object.entries(e.muscles).filter(([, f]) => f === 1).map(([k]) => MUSCLES[k]).join(', ')}{last && ` · ${setText({ ...last, rir: null }, e.load)}`}</span></div><Icon name="next" /></a></li> })}</ul>
@@ -58,13 +59,12 @@ export function Picker({ data, muscle }: { data: Data; muscle: string }) {
 
 function OwnExercise({ name: first, onClose }: { name: string; onClose: () => void }) {
   const [name, setName] = useState(first), [load, setLoad] = useState<Exercise['load']>('external'), [main, setMain] = useState('borst'), [help, setHelp] = useState('')
-  const [min, setMin] = useState('8'), [max, setMax] = useState('12'), [error, setError] = useState('')
+  const [id] = useState(() => 'eigen-' + crypto.randomUUID()), [min, setMin] = useState('8'), [max, setMax] = useState('12'), [error, setError] = useState('')
   const save = async () => {
     const lo = parse(min), hi = parse(max)
     if (!name.trim()) return setError('Geef de oefening een naam.')
     if (!(Number.isInteger(lo) && Number.isInteger(hi) && lo >= 1 && hi > lo && hi <= 600)) return setError('Het maximum moet hoger zijn dan het minimum.')
-    const id = 'eigen-' + crypto.randomUUID()
-    await db.exercises.add({ id, name: name.trim().slice(0, 80), tool: 'Eigen oefening', load, min: lo, max: hi, step: load === 'duration' ? 0 : 2.5, unit: UNITS[load], muscles: { ...(help && { [help]: .5 }), [main]: 1 }, start: true })
+    await db.exercises.put({ id, name: name.trim().slice(0, 80), tool: 'Eigen oefening', load, min: lo, max: hi, step: load === 'duration' ? 0 : 2.5, unit: UNITS[load], muscles: { ...(help && { [help]: .5 }), [main]: 1 }, start: true })
     go(`log/${id}`)
   }
   const options = Object.entries(MUSCLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)

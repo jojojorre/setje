@@ -124,7 +124,7 @@ export function ExerciseHistory({ data, ex }: { data: Data; ex: Exercise }) {
       const s = sessionsOf(data.sets, id)
       const points = s.flatMap(x => { const v = body ? bodyIndex(ex, x.sets, bodyKg(data.weights, x.at)) : strength ? bestIndex(ex, x.sets) : Math.max(0, ...x.sets.filter(y => !y.warmup).map(y => y.reps)) || null; return v === null ? [] : [{ at: x.at, v }] })
       return <section key={id}>{ids.length > 1 && <h2>{machineOf(data, ex, id).name || 'Standaard'}</h2>}<Chart points={points} />
-        <ul className="list">{[...s].reverse().map(x => <li key={x.at}><div className="line"><div className="two"><strong>{day(x.at)}</strong><span>{x.sets.map(y => setText(y, ex.load) + (y.warmup ? ' (opwarmen)' : '')).join(' / ')}</span></div></div></li>)}</ul></section>
+        <ul className="list">{[...s].reverse().map((x, i) => <li key={i}><div className="line"><div className="two"><strong>{day(x.at)}</strong><span>{x.sets.map(y => setText(y, ex.load) + (y.warmup ? ' (opwarmen)' : '')).join(' / ')}</span></div></div></li>)}</ul></section>
     })}
     <a className="button primary" href={`#/log/${ex.id}`}>Set loggen</a></>
 }
@@ -139,6 +139,6 @@ export function Chart({ points, what = 'trainingen', digits = 0 }: { points: { a
   return <div className="card chartcard"><p><b>{num(v[v.length - 1])}</b> {hi !== lo && <span>{v[v.length - 1] >= v[0] ? '+' : '−'}{num(Math.abs(v[v.length - 1] - v[0]))} sinds {d(t0)}</span>}</p>
     <svg className="chart" viewBox="0 0 320 135" role="img" aria-label={`Van ${num(v[0])} naar ${num(v[v.length - 1])} in ${points.length} ${what}`}>
     <path className="grid" d="M46 20H306M46 105H306" /><text x="40" y="24" textAnchor="end">{num(hi)}</text>{hi !== lo && <text x="40" y="109" textAnchor="end">{num(lo)}</text>}
-    <polygon points={`46,105 ${line} ${x(t1)},105`} /><polyline points={line} />{points.map(p => <circle key={p.at} cx={x(p.at)} cy={y(p.v)} r="3.5" />)}
+    <polygon points={`46,105 ${line} ${x(t1)},105`} /><polyline points={line} />{points.map((p, i) => <circle key={i} cx={x(p.at)} cy={y(p.v)} r="3.5" />)}
     <text x="46" y="127">{d(t0)}</text><text x="306" y="127" textAnchor="end">{d(t1)}</text></svg></div>
 }

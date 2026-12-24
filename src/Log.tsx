@@ -40,7 +40,7 @@ export function Log({ data, ex, wanted }: { data: Data; ex: Exercise; wanted?: s
       {last && <small>{ago(daysBetween(last.at, Date.now()))}: {lastText(last.sets.filter(s => !s.warmup), ex)}</small>}
     </div>
     {partner && <div className="tip card"><div className="two"><strong>Superset met {partner.name}</strong><span>Je wisselt na elke set en rust na de tweede.</span></div><button className="quiet" onClick={() => setPair(ex.id, null)}>Stoppen</button></div>}
-    <Form key={`${machine.id}-${today.length}`} ex={ex} rules={rules} machine={machine} advice={advice} today={today} past={past} rest={option.rest ?? data.prefs.rest} light={light}
+    <Form key={`${machine.id}-${today.length}-${today.at(-1)?.id}`} ex={ex} rules={rules} machine={machine} advice={advice} today={today} past={past} rest={option.rest ?? data.prefs.rest} light={light}
       partner={partner && { id: partner.id, first: count(ex.id) + 1 > count(partner.id) }} />
     {!past.length && !today.length && <Uitleg ex={ex} />}
     {today.length > 0 && <section><h2>Gelogd</h2><ul className="list">{today.map((s, i) => <li key={s.id}><button onClick={() => setEdit(s)}><span className="tile done"><Icon name="check" /></span>
@@ -84,7 +84,7 @@ function Form({ ex, rules, machine, advice, today, past, rest, light, partner }:
   const w = parse(weight), disc = ex.unit === 'kg met stang' && w >= 20 ? plates(w) : null
 
   const save = async () => {
-    const weightNum = ex.unit ? w : 0, r = parse(reps), err = checkSet(ex, weightNum, r, rir, warmup)
+    const weightNum = ex.unit ? w : 0, r = from === null ? parse(reps) : Math.max(1, Math.floor((Date.now() - from) / 1000)), err = checkSet(ex, weightNum, r, rir, warmup)
     if (err) return setError(err)
     setBusy(true)
     primeAudio()
@@ -114,19 +114,28 @@ function Form({ ex, rules, machine, advice, today, past, rest, light, partner }:
 
 function MachineSheet({ data, ex, machine, onDone, onClose }: { data: Data; ex: Exercise; machine: Machine; onDone: (id: string) => void; onClose: () => void }) {
   const [name, setName] = useState(machine.name), [step, setStep] = useState(show(machine.step)), [note, setNote] = useState(machine.note), [error, setError] = useState('')
+  const [newId] = useState(() => crypto.randomUUID()), unused = !data.sets.some(s => s.exerciseId === ex.id && (machine.id === ex.id || s.machineId === machine.id))
+  const own = data.own.find(e => e.id === ex.id), [title, setTitle] = useState(ex.name)
   const standard = machine.id === ex.id, option = optionOf(data, ex.id)
   const [rest, setRest] = useState(option.rest), [memo, setMemo] = useState(option.note)
   const save = async (fresh: boolean) => {
     const s = ex.unit ? parse(step) : 0
     if (ex.unit && !(s > 0 && s <= 100)) return setError('Vul een gewichtsstap in, bijvoorbeeld 2,5.')
     if ((fresh || !standard) && !name.trim()) return setError('Geef het toestel een naam.')
-    const id = fresh ? crypto.randomUUID() : machine.id
+    if (own && !title.trim()) return setError('Geef de oefening een naam.')
+    const id = fresh ? newId : machine.id
+    if (own && title.trim() !== own.name) await db.exercises.update(own.id, { name: title.trim() })
     await db.machines.put({ id, exerciseId: ex.id, name: fresh || !standard ? name.trim() : '', step: s, note: note.trim() })
     if (rest !== option.rest || memo.trim() !== option.note) await db.options.put({ id: ex.id, rest, note: memo.trim() })
     onDone(id)
     onClose()
   }
+  const remove = async () => {
+    if (standard) { jump('kies'); await db.exercises.delete(ex.id); toast('Oefening verwijderd', () => db.exercises.put(own!)) }
+    else { onDone(ex.id); onClose(); await db.machines.delete(machine.id); toast('Toestel verwijderd', () => db.machines.put(machine)) }
+  }
   return <Sheet title="Instellen" onClose={onClose}>
+    {own && <label className="field">Naam van de oefening<input value={title} maxLength={80} onChange={e => setTitle(e.target.value)} /></label>}
     <label className="field">Rusttijd voor deze oefening<select value={rest ?? ''} onChange={e => setRest(e.target.value ? Number(e.target.value) : null)}><option value="">Zoals altijd ({fmt(data.prefs.rest / 60)} min)</option>
       {[30, 45, 60, 90, 120, 150, 180, 240, 300].map(r => <option key={r} value={r}>{r < 60 ? `${r} s` : `${fmt(r / 60)} min`}</option>)}</select></label>
     <label className="field">Notitie bij de oefening<input value={memo} maxLength={200} placeholder="Bijvoorbeeld smalle greep" onChange={e => setMemo(e.target.value)} /></label>
@@ -135,6 +144,7 @@ function MachineSheet({ data, ex, machine, onDone, onClose }: { data: Data; ex: 
     {!standard && <label className="field">Naam<input value={name} maxLength={80} onChange={e => setName(e.target.value)} /></label>}
     {error && <p className="error" role="alert">{error}</p>}
     <button className="primary" onClick={() => save(false)}>Opslaan</button>
+    {unused && (own || !standard) && <button className="danger" onClick={remove}>{standard ? 'Oefening verwijderen' : 'Toestel verwijderen'}</button>}
     {standard && <><h2>Ander toestel voor deze oefening?</h2>
       <p className="muted">40 kg voelt niet op elk toestel even zwaar. Met een eigen naam houdt de app de gewichten apart.</p>
       <label className="field">Naam op het toestel<input list="models" value={name} maxLength={80} onChange={e => setName(e.target.value)} /></label>

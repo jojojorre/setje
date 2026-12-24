@@ -24,6 +24,10 @@ export function Head({ title, over, back, children }: { title: string; over?: st
     {over && <p className="over">{over}</p>}<h1>{title}</h1></header>
 }
 
+/** Vaste functies als ref: ze scrollen alleen als het element verschijnt, niet bij elke wijziging. */
+export const toMiddle = (el: Element | null) => { el?.scrollIntoView({ block: 'center' }) }
+export const toCenter = (el: Element | null) => { el?.scrollIntoView({ inline: 'center', block: 'nearest' }) }
+
 export const go = (path: string) => { location.hash = '#/' + path }
 /** Gaat verder zonder extra stap terug, bijvoorbeeld naar de volgende oefening. */
 export const jump = (path: string) => location.replace('#/' + path)
