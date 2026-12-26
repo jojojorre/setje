@@ -106,8 +106,10 @@ export function advise(rules: Rules, sessions: Session[], now: number): Advice {
     return out('reps', w, cur.sets.map(s => Math.max(s.reps, Math.min(max, s.reps + 5))), 'Zelfde oefening, 5 seconden langer.')
   }
 
+  // De laatste set mag tot het uiterste gaan, als de set ervoor nog iets overhield.
+  const spare = (s: SetData, i: number) => s.rir !== null && (s.rir >= 1 || (i > 0 && i === cur.sets.length - 1 && (cur.sets[i - 1].rir ?? 0) >= 1))
   let tooBig = false
-  if (low >= max && cur.sets.every(s => s.rir !== null && s.rir >= 1)) {
+  if (low >= max && cur.sets.every(spare)) {
     if (load === 'bodyweight' && w === 0)
       return out('variant', 0, fill(max), `Alle sets haalden ${max} reps. Voeg gewicht toe of kies een zwaardere variant.`)
     if (load === 'assisted') return w === 0
@@ -117,7 +119,7 @@ export function advise(rules: Rules, sessions: Session[], now: number): Advice {
     // Reps die je op het nieuwe gewicht kunt verwachten met nog 1 rep over.
     const expected = load === 'external'
       ? Math.floor(30 * (Math.min(...cur.sets.map(e1rm)) / next - 1) + 1e-9) - 1 : min
-    if (expected >= min) return out('up', next, fill(min), `Alle sets haalden ${max} reps met nog iets over: zwaarder.`)
+    if (expected >= min) return out('up', next, fill(min), `Alle sets haalden ${max} reps: zwaarder.`)
     if (low >= max + CONFIG.extraReps)
       return out('up', next, fill(Math.max(1, expected)), 'De gewichtsstap is groot: begin met minder reps dan normaal.')
     tooBig = true
@@ -129,7 +131,7 @@ export function advise(rules: Rules, sessions: Session[], now: number): Advice {
     return out('down', lighter(1), fill(min), `Twee keer onder ${min} reps zonder vooruitgang: iets lichter.`)
 
   const cap = tooBig ? max + CONFIG.extraReps : max
-  const reps = cur.sets.map(s => (s.rir ?? 0) >= 1 ? Math.max(s.reps, Math.min(cap, s.reps + 1)) : s.reps)
+  const reps = cur.sets.map((s, i) => spare(s, i) ? Math.max(s.reps, Math.min(cap, s.reps + 1)) : s.reps)
   let reason = tooBig ? 'De volgende gewichtsstap is nog te groot: doe eerst een rep meer.'
     : reps.some((r, i) => r > cur.sets[i].reps) ? 'Zelfde gewicht, één rep meer.'
     : 'Herhaal dit tot je zeker nog 1 rep overhoudt.'

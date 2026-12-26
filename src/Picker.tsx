@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import models from './data/models.json'
 import { db, MUSCLES, type Data, type Exercise } from './db'
+import { STRONG } from './plan'
 import { setText } from './stats'
 import { go, Head, Icon, NumField, parse, Sheet, Tile, toCenter } from './ui'
 
@@ -31,7 +32,7 @@ export function Picker({ data, muscle }: { data: Data; muscle: string }) {
   const words = clean(q).split(' ').filter(Boolean)
   const hit = (s: string) => { const c = clean(s); return words.every(w => c.includes(w)) }
   const lastOf = new Map(data.sets.filter(s => !s.warmup).map(s => [s.exerciseId, s])), used = new Set(data.sets.map(s => s.exerciseId))
-  const rank = (e: Exercise) => (used.has(e.id) ? 4 : 0) + (m && e.muscles[m] === 1 ? 2 : 0) + (e.start || data.own.includes(e) ? 1 : 0)
+  const rank = (e: Exercise) => (used.has(e.id) ? 4 : 0) + (m && e.muscles[m] === 1 ? (STRONG.has(e.id) ? 3.5 : 2) : 0) + (e.start || data.own.includes(e) ? 1 : 0)
   const filtered = data.exercises.filter(e => (!m || m in e.muscles) && (!words.length || hit(`${e.name} ${e.tool} ${Object.keys(e.muscles).map(k => MUSCLES[k]).join(' ')}`)))
     .sort((a, b) => rank(b) - rank(a))
   const short = !words.length && !m ? filtered.filter(e => rank(e) > 0) : filtered
@@ -53,9 +54,10 @@ export function Picker({ data, muscle }: { data: Data; muscle: string }) {
     <div className="searchbox"><Icon name="search" /><input type="search" className="search" placeholder="Zoek oefening of toestel" aria-label="Zoek een oefening" value={q} onChange={e => setQ(e.target.value)} /></div>
     {photo && <div className="tip card"><div className="two"><strong>Welke naam gaf de foto?</strong><span>Zoek die hierboven op. Daarna bevestig je de oefening.</span></div><button className="quiet" onClick={() => waitForPhoto(false)}>Stoppen</button></div>}
     <div className="scroller filters" role="group" aria-label="Spiergroep">{[['', 'Alle'], ...Object.entries(MUSCLES)].map(([k, v]) => <button key={k} aria-pressed={m === k} ref={m === k ? toCenter : undefined} onClick={() => setM(k)}>{v}</button>)}</div>
+    {m && short.some(e => STRONG.has(e.id)) && <p className="muted">Een sterke keuze rekt de spier goed, is stabiel en laat je makkelijk gewicht opbouwen. Voelt een andere oefening beter, dan is die ook goed.</p>}
     <ul className="list">{short.map(e => { const last = lastOf.get(e.id)
       return <li key={e.id}><a href={`#/log/${e.id}`} onClick={x => { x.preventDefault(); choose({ ex: e, name: e.name }) }}><Tile ex={e} /><div className="two"><strong>{e.name}</strong>
-        <span>{e.tool} · {Object.entries(e.muscles).filter(([, f]) => f === 1).map(([k]) => MUSCLES[k]).join(', ')}{last && ` · ${setText({ ...last, rir: null }, e.load)}`}</span></div><Icon name="next" /></a></li> })}</ul>
+        <span>{STRONG.has(e.id) && 'Sterke keuze · '}{e.tool} · {Object.entries(e.muscles).filter(([, f]) => f === 1).map(([k]) => MUSCLES[k]).join(', ')}{last && ` · ${setText({ ...last, rir: null }, e.load)}`}</span></div><Icon name="next" /></a></li> })}</ul>
     {brands.length > 0 && <><h2>Naam op het toestel</h2><ul className="list">{brands.map(x => <li key={x.brand + x.name + x.ex.id}>
       <button onClick={() => choose(x)}><Tile ex={x.ex} /><div className="two"><strong>{x.name}</strong><span>{x.brand} · {x.ex.name}</span></div><Icon name="next" /></button></li>)}</ul></>}
     {!short.length && !brands.length && <p>Niets gevonden. Probeer een ander woord of maak zelf een oefening.</p>}

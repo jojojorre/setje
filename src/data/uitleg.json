@@ -6,7 +6,7 @@
    "iso-lateral-bench-press",
    "iso-lateral-horizontal-bench-press"
   ],
-  "text": "Ga liggen met je voeten plat op de grond en trek je schouderbladen naar achter. Laat het gewicht gecontroleerd zakken tot net boven je borst en duw het weer omhoog. Houd je polsen recht boven je ellebogen."
+  "text": "Ga liggen met je voeten plat op de grond en trek je schouderbladen naar achter. Laat het gewicht in ongeveer 2 seconden zakken tot het je borst licht raakt en duw het weer omhoog. Houd je polsen recht boven je ellebogen."
  },
  {
   "ids": [
@@ -30,7 +30,7 @@
    "dumbbell-bench-press",
    "floor-press"
   ],
-  "text": "Ga liggen met een gewicht boven je borst en je schouderbladen naar achter. Laat je ellebogen schuin naar beneden zakken, dus niet recht opzij. Duw weer omhoog zonder de gewichten tegen elkaar te slaan. Bij floor press stop je zodra je bovenarmen de grond raken."
+  "text": "Ga liggen met een gewicht boven je borst en je schouderbladen naar achter. Laat je ellebogen langzaam schuin naar beneden zakken, dus niet recht opzij, tot je borst licht rekt. Duw weer omhoog zonder de gewichten tegen elkaar te slaan. Bij floor press stop je zodra je bovenarmen de grond raken."
  },
  {
   "ids": [
@@ -59,7 +59,7 @@
    "machine-chest-fly-pec-deck",
    "super-fly"
   ],
-  "text": "Zet de zitting zo dat je handen op borsthoogte zijn. Breng je armen met licht gebogen ellebogen naar elkaar toe. Keer langzaam terug en stop voordat je schouders naar voren trekken."
+  "text": "Zet de zitting zo dat je handen op borsthoogte zijn. Breng je armen met licht gebogen ellebogen naar elkaar toe. Keer langzaam terug tot je borst rekt en stop voordat je schouders naar voren trekken."
  },
  {
   "ids": [
@@ -181,7 +181,7 @@
    "iso-lateral-wide-pulldown",
    "lat-pulldown-met-een-arm"
   ],
-  "text": "Klem je bovenbenen vast onder de rol en leun heel licht achterover. Trek het handvat naar de bovenkant van je borst en breng je ellebogen naar beneden. Laat het langzaam omhoog tot je armen gestrekt zijn."
+  "text": "Klem je bovenbenen vast onder de rol en leun heel licht achterover. Trek het handvat naar de bovenkant van je borst en breng je ellebogen naar beneden. Laat het langzaam omhoog tot je armen gestrekt zijn en je rek voelt naast je rug."
  },
  {
   "ids": [
@@ -199,7 +199,7 @@
    "iso-lateral-high-row",
    "iso-lateral-d-y-row"
   ],
-  "text": "Zit rechtop met een stevige romp. Trek het handvat naar je buik of ribben en breng je schouderbladen naar achter. Laat je armen langzaam strekken zonder met je bovenlichaam te zwaaien."
+  "text": "Zit rechtop met een stevige romp. Trek het handvat naar je buik of ribben en breng je schouderbladen naar achter. Laat je armen langzaam strekken en je schouderbladen mee naar voren komen, zonder met je bovenlichaam te zwaaien."
  },
  {
   "ids": [
@@ -219,7 +219,7 @@
   "ids": [
    "chest-supported-row"
   ],
-  "text": "Lig met je borst op een schuine bank en laat je armen hangen. Trek je ellebogen naar achter tot je schouderbladen samenkomen. Houd je borst op de bank en laat langzaam zakken."
+  "text": "Lig met je borst op een schuine bank en laat je armen hangen. Trek je ellebogen naar achter tot je schouderbladen samenkomen. Houd je borst op de bank en laat langzaam zakken tot je armen gestrekt zijn."
  },
  {
   "ids": [
@@ -285,7 +285,7 @@
    "pendulum-squat",
    "belt-squat"
   ],
-  "text": "Zet je voeten stevig op de plaat en houd je romp tegen het kussen of rechtop. Zak gecontroleerd met je knieën in de richting van je tenen. Duw omhoog zonder je knieën hard op slot te zetten."
+  "text": "Zet je voeten stevig op de plaat en houd je romp tegen het kussen of rechtop. Zak gecontroleerd met je knieën in de richting van je tenen, zo diep als prettig is. Duw omhoog zonder je knieën hard op slot te zetten."
  },
  {
   "ids": [
@@ -319,7 +319,7 @@
    "leg-extension",
    "leg-extension-met-een-been"
   ],
-  "text": "Zet je knieën op de hoogte van het draaipunt en de rol net boven je voeten. Strek je benen, houd even vast en laat langzaam zakken. Houd je billen op de zitting."
+  "text": "Zet je knieën op de hoogte van het draaipunt en de rol net boven je voeten. Strek je benen, houd even vast en laat langzaam zakken zo ver als je knieën prettig vinden. Houd je billen op de zitting."
  },
  {
   "ids": [
@@ -328,7 +328,7 @@
    "kneeling-leg-curl",
    "iso-lateral-leg-curl"
   ],
-  "text": "Zet je knieën op de hoogte van het draaipunt en de rol net boven je hielen. Buig je knieën zo ver mogelijk zonder je heupen op te tillen. Laat langzaam teruggaan."
+  "text": "Zet je knieën op de hoogte van het draaipunt en de rol net boven je hielen. Buig je knieën zo ver mogelijk zonder je heupen op te tillen. Laat langzaam teruggaan tot je benen bijna gestrekt zijn."
  },
  {
   "ids": [
@@ -461,7 +461,7 @@
    "rope-pushdown",
    "pushdown-met-een-arm"
   ],
-  "text": "Houd je ellebogen stil naast je lichaam. Duw het handvat naar beneden tot je armen gestrekt zijn. Laat langzaam terugkomen tot net boven een rechte hoek."
+  "text": "Houd je ellebogen stil naast je lichaam. Duw het handvat naar beneden tot je armen gestrekt zijn. Laat langzaam terugkomen zo ver als je ellebogen stil blijven."
  },
  {
   "ids": [

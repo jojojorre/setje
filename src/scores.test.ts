@@ -49,6 +49,11 @@ test('zwaarder na alle sets op 12 met RIR 1', () => {
   expect(advise(ex, log([set(60, 12, 1), set(60, 12, 1)]), now)).toMatchObject({ kind: 'up', weight: 62.5, reps: [8, 8] })
   expect(advise(ex, log([set(60, 12, 1), set(60, 11, 1)]), now).kind).toBe('reps')
 })
+test('een laatste set tot het uiterste blokkeert de vooruitgang niet', () => {
+  expect(advise(ex, log([set(60, 12, 1), set(60, 12, 0)]), now)).toMatchObject({ kind: 'up', weight: 62.5 })
+  expect(advise(ex, log([set(60, 10, 2), set(60, 9, 0)]), now)).toMatchObject({ kind: 'reps', reps: [11, 10] })
+  expect(advise(ex, log([set(60, 12, 0), set(60, 12, 0)]), now)).toMatchObject({ kind: 'reps', reps: [12, 12] })
+})
 test('te grote stap: eerst meer reps, daarna toch omhoog', () => {
   const r: Rules = { load: 'external', min: 10, max: 15, step: 2 }
   expect(advise(r, log([set(8, 15, 1)]), now)).toMatchObject({ kind: 'reps', weight: 8, reps: [16] })

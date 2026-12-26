@@ -65,9 +65,9 @@ export function NumField({ label, value, onChange, step, whole }: { label: strin
     <button onClick={() => move(step)} aria-label={`${label} hoger`}>+</button></div></div>
 }
 
-export function Rir({ value, onChange }: { value: number | null; onChange: (n: number) => void }) {
+export function Rir({ value, onChange, hint }: { value: number | null; onChange: (n: number) => void; hint?: string }) {
   return <div className="rir" role="group" aria-label="Reps over (RIR)"><span className="label">Hoeveel reps had je er nog gekund?</span><div>
-    {[0, 1, 2, 3, 4].map(n => <button key={n} aria-pressed={value === n} onClick={() => onChange(n)}>{n === 4 ? '4+' : n}</button>)}</div><p className="ends"><span>niets meer</span><span>makkelijk</span></p></div>
+    {[0, 1, 2, 3, 4].map(n => <button key={n} aria-pressed={value === n} onClick={() => onChange(n)}>{n === 4 ? '4+' : n}</button>)}</div><p className="ends"><span>niets meer</span>{hint && <b>{hint}</b>}<span>makkelijk</span></p></div>
 }
 
 export const Toggle = ({ on, set, children }: { on: boolean; set: (b: boolean) => void; children: ReactNode }) =>

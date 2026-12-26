@@ -22,13 +22,27 @@ export function autoRest(ex: Exercise): number {
   return many || (ex.min <= 8 && (ex.muscles.quadriceps === 1 || ex.muscles.bilspieren === 1)) ? 120 : 90
 }
 
+/** Toestellen waar je veilig tot het uiterste kunt gaan; zware beenoefeningen horen daar niet bij. */
+const safeToFail = (ex: Exercise) => ['Machine', 'Kabel', 'Gewichtenstapel'].includes(ex.tool) && !(ex.muscles.quadriceps === 1 && 'bilspieren' in ex.muscles)
+/** Hoeveel reps je het best overhoudt. target is het weekdoel van de hoofdspier. */
+export function effort(ex: Exercise, target: number, lastSet: boolean): string {
+  // shortcut: ervaring volgt uit het weekdoel (6 of 12 bij de start); bewaar ze apart als dat niet meer klopt.
+  if (target <= 6) return 'mik op 1 tot 3'
+  return lastSet && safeToFail(ex) ? 'laatste set: 0 mag' : 'mik op 1 of 2'
+}
+
+/** Oefeningen met veel rek op de spier, een stabiele houding en makkelijk op te bouwen gewicht. */
+export const STRONG = new Set(['chest-press', 'cable-chest-fly', 'chest-supported-row', 'seated-cable-row', 'wide-grip-cable-row', 'lat-pulldown', 'close-grip-lat-pulldown', 'lat-pulldown-met-een-arm',
+  'cable-lateral-raise', 'reverse-fly-machine-rear-deltoid', 'overhead-cable-extension', 'lying-tricep-extension', 'preacher-curl', 'bayesian-curl',
+  'squat', 'hack-squat', 'pendulum-squat', 'smith-squat', 'bulgarian-split-squat', 'walking-lunge', 'hip-abduction', 'seated-leg-curl'])
+
 /** Oefeningen met dezelfde hoofdspier, de meest gelijkende eerst. */
 export function alternatives(ex: Exercise, all: Exercise[], used: Set<string>, count = 6): Exercise[] {
   const score = (e: Exercise) => {
     const keys = new Set([...Object.keys(ex.muscles), ...Object.keys(e.muscles)])
     let diff = 0
     for (const k of keys) diff += Math.abs((ex.muscles[k] ?? 0) - (e.muscles[k] ?? 0))
-    return -diff + (used.has(e.id) ? .6 : 0) + (e.start ? .5 : 0) + (e.load === ex.load ? .3 : 0)
+    return -diff + (used.has(e.id) ? .6 : 0) + (e.start ? .5 : 0) + (STRONG.has(e.id) ? .4 : 0) + (e.load === ex.load ? .3 : 0)
   }
   return all.filter(e => e.id !== ex.id && Object.keys(ex.muscles).some(m => ex.muscles[m] === 1 && e.muscles[m] === 1))
     .map(e => ({ e, s: score(e) })).sort((a, b) => b.s - a.s).slice(0, count).map(x => x.e)

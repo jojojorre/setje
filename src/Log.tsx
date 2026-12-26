@@ -4,7 +4,7 @@ import models from './data/models.json'
 import { Uitleg } from './History'
 import { Search } from './Picker'
 import { activeWorkout, db, isLight, logSet, machineOf, MUSCLES, optionOf, sessionsOf, setPair, swapExercise, type Data, type Exercise, type Machine, type WSet } from './db'
-import { alternatives, autoRest, nextExercise, warmups } from './plan'
+import { alternatives, autoRest, effort, nextExercise, STRONG, warmups } from './plan'
 import { advise, bestIndex, daysBetween, plates, strengthIndex, type Advice, type Rules, type Session, type SetData } from './scores'
 import { ago, fmt, minutes, setText } from './stats'
 import { checkSet, go, jump, Head, Icon, NumField, parse, Rir, SetEditor, Sheet, show, Tile, toast, Toggle } from './ui'
@@ -45,7 +45,7 @@ export function Log({ data, ex, wanted }: { data: Data; ex: Exercise; wanted?: s
       <span>{advice.reason}</span>
     </div>
     {partner && <div className="tip card"><div className="two"><strong>Superset met {partner.name}</strong><span>Je wisselt na elke set en rust na de tweede.</span></div><button className="quiet" onClick={() => setPair(ex.id, null)}>Stoppen</button></div>}
-    <Form key={`${machine.id}-${today.length}-${today.at(-1)?.id}`} ex={ex} rules={rules} machine={machine} advice={advice} today={today} past={past} rest={option.rest ?? (data.prefs.rest || autoRest(ex))} light={light}
+    <Form key={`${machine.id}-${today.length}-${today.at(-1)?.id}`} ex={ex} rules={rules} machine={machine} advice={advice} today={today} past={past} target={Math.max(...Object.entries(ex.muscles).filter(([, f]) => f === 1).map(([m]) => data.prefs.muscles[m].target))} rest={option.rest ?? (data.prefs.rest || autoRest(ex))} light={light}
       partner={partner && { id: partner.id, first: count(ex.id) + 1 > count(partner.id) }} />
     {!past.length && !today.length && <Uitleg ex={ex} />}
     {today.length > 0 && <section><h2>Gelogd</h2><ul className="list">{today.map((s, i) => <li key={s.id}><button onClick={() => setEdit(s)}><span className="tile done"><Icon name="check" /></span>
@@ -59,11 +59,11 @@ export function Log({ data, ex, wanted }: { data: Data; ex: Exercise; wanted?: s
       <Search data={data} label="Tweede oefening" skip={[ex.id]} first={[...(active?.plan ?? []), ...data.sets.map(s => s.exerciseId).reverse()]} onPick={async e => { await setPair(ex.id, e.id); setPairing(false) }} /></Sheet>}
     {swap && <Sheet title="Iets anders voor dezelfde spier" onClose={() => setSwap(false)}>
       <ul className="rows">{alternatives(ex, data.exercises, new Set(data.sets.map(s => s.exerciseId))).map(e => <li key={e.id}><button onClick={async () => { if (active) await swapExercise(active, ex.id, e.id); jump(`log/${e.id}`) }}>
-        <Tile ex={e} /><div className="two"><strong>{e.name}</strong><span>{e.tool}</span></div><Icon name="next" /></button></li>)}</ul></Sheet>}
+        <Tile ex={e} /><div className="two"><strong>{e.name}</strong><span>{e.tool}{STRONG.has(e.id) && ' · Sterke keuze'}</span></div><Icon name="next" /></button></li>)}</ul></Sheet>}
   </>
 }
 
-function Form({ ex, rules, machine, advice, today, past, rest, light, partner }: { light: boolean; partner?: { id: string; first: boolean }; ex: Exercise; rules: Rules; machine: Machine; advice: Advice; today: WSet[]; past: Session[]; rest: number }) {
+function Form({ ex, rules, machine, advice, today, past, target, rest, light, partner }: { light: boolean; target: number; partner?: { id: string; first: boolean }; ex: Exercise; rules: Rules; machine: Machine; advice: Advice; today: WSet[]; past: Session[]; rest: number }) {
   const work = today.filter(s => !s.warmup), prev = work[work.length - 1], n = work.length
   const planned = advice.reps[Math.min(n, advice.reps.length - 1)]
   const workWeight = show(prev?.weight ?? advice.weight ?? (ex.load === 'external' ? null : 0)), workReps = show(prev && prev.weight !== advice.weight ? prev.reps : planned ?? prev?.reps ?? null)
@@ -110,7 +110,7 @@ function Form({ ex, rules, machine, advice, today, past, rest, light, partner }:
     </div>
     {disc && <p className="muted center">{disc.side.length ? `Per kant: ${disc.side.map(fmt).join(' + ')}` : 'Alleen de stang van 20 kg'}{disc.rest > 0 && ` (${fmt(disc.rest)} kg past niet met gewone schijven)`}</p>}
     {ex.load === 'duration' ? <button onClick={() => { if (from === null) setFrom(Date.now()); else { setReps(String(Math.max(1, elapsed))); setFrom(null) } }}>{from === null ? 'Stopwatch starten' : `Stop bij ${elapsed} s`}</button>
-      : <Rir value={rir} onChange={v => { setRir(v); setError(null) }} />}
+      : <Rir value={rir} onChange={v => { setRir(v); setError(null) }} hint={warmup ? undefined : effort(ex, target, !light && before > 1 && n + 1 >= before)} />}
     {ex.unit === 'kg per kant' && <p className="muted">Links en rechts samen log je als één set.</p>}
     {error && <p className="error" role="alert">{error}</p>}
     <button className="primary big" disabled={busy} onClick={save}>Set klaar</button>

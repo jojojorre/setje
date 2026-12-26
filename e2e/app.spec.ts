@@ -179,7 +179,7 @@ test('merktoestel, plank, eigen oefening, pijn en cardio', async ({ page }) => {
 
 test('schema starten, rusttijd, volgende oefening, toestel bezet en notitie', async ({ page }) => {
   await page.getByRole('button', { name: 'Schema maken' }).click()
-  await page.getByRole('button', { name: 'Begin met Push, Pull en Benen' }).click()
+  await page.getByRole('button', { name: /^Push, Pull en Benen/ }).click()
   await page.getByRole('button', { name: 'Push aanpassen' }).click()
   const sheet = page.getByRole('dialog')
   await sheet.getByRole('button', { name: 'Machine chest fly (pec deck) weghalen' }).click()
@@ -365,7 +365,7 @@ test('dubbele tik bewaart maar één keer en snelle wijzigingen blijven allemaal
   await expect(page.getByText('Cardio bewaard')).toBeVisible()
   expect(await count('cardio')).toBe(1)
   await page.goto('/#/schemas')
-  await twice('Begin met Push, Pull en Benen')
+  await twice('Push, Pull en Benen 5 of 6 dagen per week')
   await expect(page.getByRole('button', { name: 'Push starten' })).toBeVisible()
   expect(await count('routines')).toBe(3)
   await page.goto('/#/kies')
@@ -530,4 +530,19 @@ test('na een foto bevestig je altijd zelf de oefening', async ({ page, context }
   await page.getByRole('link', { name: /^Leg press/ }).first().click()
   await sheet.getByRole('button', { name: 'Ja, dit is het' }).click()
   await expect(page.getByRole('button', { name: 'Set klaar' })).toBeVisible()
+})
+
+test('voorbeeldschema volgens je doel, sterke keuze en doel per set', async ({ page }) => {
+  await page.goto('/#/schemas')
+  await expect(page.getByRole('button', { name: /^Full body 2 of 3/ })).toContainText('past bij je doel')
+  await page.getByRole('button', { name: /^Full body 2 of 3/ }).click()
+  await expect(page.getByRole('button', { name: 'Full body A starten' })).toBeVisible()
+  await page.getByRole('button', { name: 'Voorbeeldschema toevoegen' }).click()
+  await expect(page.getByRole('dialog').getByRole('button', { name: /^Full body/ })).toHaveCount(0)
+  await page.getByRole('dialog').getByRole('button', { name: /^Boven en onder/ }).click()
+  await expect(page.getByRole('button', { name: 'Onder B starten' })).toBeVisible()
+  await page.goto('/#/kies/borst')
+  await expect(page.locator('.list li').first()).toContainText('Sterke keuze')
+  await page.goto('/#/log/chest-press')
+  await expect(page.locator('.ends')).toContainText('mik op 1')
 })

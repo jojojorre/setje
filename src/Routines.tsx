@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { activeWorkout, db, startWorkout, type Data, type Routine } from './db'
+import { activeWorkout, db, goalOf, startWorkout, type Data, type Routine } from './db'
 import { EXAMPLES } from './examples'
 import { Search } from './Picker'
 import { nextRoutine } from './plan'
@@ -15,16 +15,26 @@ export function Start({ data }: { data: Data }) {
     : <><button className="primary big" onClick={() => go('kies')}>Training starten</button><button onClick={() => go('schemas')}>Schema maken</button></>
 }
 
+/** Kies een voorbeeld; het schema dat bij je doel past, is aangeduid. Voorbeelden die je al hebt, vallen weg. */
+function Examples({ data, onDone }: { data: Data; onDone?: () => void }) {
+  const fit = EXAMPLES.find(e => goalOf(data) <= e.max)
+  return <ul className="rows">{EXAMPLES.filter(e => !e.plans.some(p => data.routines.some(r => r.id === p.id))).map(e => <li key={e.name}>
+    <button onClick={async () => { await db.routines.bulkPut(e.plans.map((p, i) => ({ ...p, at: Date.now() + i }))); onDone?.() }}>
+      <div className="two"><strong>{e.name}</strong><span>{e.days}{e === fit && ' · past bij je doel'}</span></div><Icon name="plus" /></button></li>)}</ul>
+}
+
 export function Schemas({ data }: { data: Data }) {
-  const [edit, setEdit] = useState<Routine | null>(null), { routines } = data, next = nextRoutine(routines, data.workouts), busy = !!activeWorkout(data.workouts, data.sets)
+  const [edit, setEdit] = useState<Routine | null>(null), [more, setMore] = useState(false), { routines } = data, next = nextRoutine(routines, data.workouts), busy = !!activeWorkout(data.workouts, data.sets)
   return <><Head title="Schema’s" back />
     {busy && <p className="note">Er loopt al een training. Rond die eerst af om een schema te starten.</p>}
     {routines.length ? <ul className="list">{routines.map(r => <li key={r.id} className="split"><button disabled={busy} onClick={() => start(data, r)} aria-label={`${r.name} starten`}><div className="two"><strong>{r.name}</strong>
         <span>{r === next && 'Aan de beurt · '}{r.plan.length} {r.plan.length === 1 ? 'oefening' : 'oefeningen'}</span></div></button>
         <button className="quiet" aria-label={`${r.name} aanpassen`} onClick={() => setEdit(r)}>Aanpassen</button></li>)}</ul>
-      : <div className="card empty"><img className="art" src="schema.webp" alt="" /><h2>Train met een vast schema</h2><p>Je start het met één tik en de app houdt bij welk schema aan de beurt is.</p>
-        <button className="primary" onClick={() => db.routines.bulkPut(EXAMPLES.map((e, i) => ({ ...e, id: `voorbeeld-${i}`, at: Date.now() + i })))}>Begin met Push, Pull en Benen</button></div>}
+      : <><div className="card empty"><img className="art" src="schema.webp" alt="" /><h2>Train met een vast schema</h2><p>Je start het met één tik en de app houdt bij welk schema aan de beurt is.</p></div>
+        <section className="card"><h2>Hoeveel dagen train je?</h2><Examples data={data} /></section></>}
     <button onClick={() => setEdit({ id: crypto.randomUUID(), name: '', plan: [], at: Date.now() })}>Nieuw schema</button>
+    {routines.length > 0 && EXAMPLES.some(e => !e.plans.some(p => routines.some(r => r.id === p.id))) && <button onClick={() => setMore(true)}>Voorbeeldschema toevoegen</button>}
+    {more && <Sheet title="Voorbeeldschema toevoegen" onClose={() => setMore(false)}><p className="muted">Het komt bij je andere schema’s. De app wisselt ze allemaal af, dus verwijder wat je niet meer gebruikt.</p><Examples data={data} onDone={() => setMore(false)} /></Sheet>}
     {edit && <RoutineSheet data={data} routine={edit} onClose={() => setEdit(null)} />}</>
 }
 

@@ -3,7 +3,7 @@ import builtin from './data/exercises.json'
 import { defaultPrefs, type Exercise, type WSet } from './db'
 import { recordsOf } from './stats'
 import uitleg from './data/uitleg.json'
-import { alternatives, autoRest, bodyIndex, bodyKg, dayKey, hardWeeks, monthCells, monthKey, nextExercise, nextRoutine, nextStone, trainingDays, warmups, weekDays, weekStart, weekStreak, weekSummary } from './plan'
+import { alternatives, autoRest, effort, STRONG, bodyIndex, bodyKg, dayKey, hardWeeks, monthCells, monthKey, nextExercise, nextRoutine, nextStone, trainingDays, warmups, weekDays, weekStart, weekStreak, weekSummary } from './plan'
 import { EXAMPLES } from './examples'
 
 const all = builtin as unknown as Exercise[], byId = new Map(all.map(e => [e.id, e]))
@@ -31,7 +31,23 @@ test('elk alternatief traint een zelfde hoofdspier', () => {
   expect(alternatives(byId.get('chest-press')!, all, new Set()).length).toBe(6)
 })
 test('voorbeeldschema’s bevatten enkel bestaande oefeningen', () => {
-  for (const e of EXAMPLES) for (const id of e.plan) expect(byId.has(id), id).toBe(true)
+  const plans = EXAMPLES.flatMap(e => e.plans)
+  for (const p of plans) for (const id of p.plan) expect(byId.has(id), id).toBe(true)
+  expect(new Set(plans.map(p => p.id)).size).toBe(plans.length)
+})
+test('elke grote spier komt in een week twee keer aan bod', () => {
+  for (const [name, week] of [['Full body', 1], ['Boven en onder', 1], ['Push, Pull en Benen', 2]] as const) for (const m of ['borst', 'lats', 'bovenrug', 'quadriceps', 'hamstrings', 'bilspieren', 'schouder-zij', 'biceps', 'triceps']) {
+    const days = EXAMPLES.find(e => e.name === name)!.plans.filter(p => p.plan.some(id => m in byId.get(id)!.muscles)).length * week
+    expect(days, `${name}: ${m}`).toBeGreaterThanOrEqual(2)
+  }
+})
+test('doel per set volgt ervaring en veiligheid', () => {
+  const ex = (id: string) => byId.get(id)!
+  expect(effort(ex('chest-press'), 6, true)).toBe('mik op 1 tot 3')
+  expect(effort(ex('chest-press'), 12, false)).toBe('mik op 1 of 2')
+  expect(effort(ex('chest-press'), 12, true)).toBe('laatste set: 0 mag')
+  for (const id of ['squat', 'bench-press-bankdrukken', 'leg-press', 'hack-squat', 'deadlift']) expect(effort(ex(id), 12, true), id).toBe('mik op 1 of 2')
+  for (const id of STRONG) expect(byId.has(id), id).toBe(true)
 })
 test('week begint op maandag, ook rond zomeruur', () => {
   expect(new Date(weekStart(new Date(2026, 11, 27, 23).getTime()))).toEqual(new Date(2026, 11, 21))
